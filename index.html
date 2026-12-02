@@ -117,7 +117,7 @@
 <body>
 
 <header>
-  <h1>Carro<small>HM-10 · Bluefy · v15</small></h1>
+  <h1>Carro<small>HM-10 · Bluefy · v16</small></h1>
   <div id="status" class="pill">Desconectado</div>
 </header>
 <div class="connect">
@@ -277,6 +277,21 @@
         <button id="btnRegClear">Borrar registro</button>
       </div>
       <p class="hint">Mientras graba, el carro manda 5 datos por segundo en movimiento (1 por segundo parado): rumbo, error, giro, corrección, PWM, encoders, velocidades y el estado del IMU. Los avisos (IMU perdido o recuperado, huecos sin dato, cada giro y cortes del Bluetooth) quedan como renglones de "evento". Sigue grabando aunque cambies de pestaña; si se corta el Bluetooth, al reconectar sigue solo.</p>
+    </div>
+    <div class="card">
+      <h2>Datos rápidos (100 por segundo)</h2>
+      <p class="hint">El carro guarda en su memoria los últimos 25 s en movimiento, 100 veces por segundo: rumbo, error, giro, corrección, señal de prueba, PWM y velocidades. Eso es lo que sirve para diseñar el controlador.</p>
+      <div class="row btns">
+        <button id="btnIdt">🧪 Prueba de identificación (8 s)</button>
+      </div>
+      <div class="row btns">
+        <select id="fastSecs"><option value="5">últimos 5 s</option><option value="10" selected>últimos 10 s</option><option value="25">últimos 25 s</option></select>
+        <button id="btnDump" class="primary">⬇ Bajar datos del carro</button>
+      </div>
+      <div class="row btns">
+        <button id="btnFastSave" disabled>💾 Guardar CSV (100 Hz)</button>
+      </div>
+      <p class="hint" id="fastInfo">La prueba avanza 8 s en línea recta metiéndole una señal de prueba al control: deja ~3 m libres enfrente. Bajar 10 s tarda ~1 minuto (el Bluetooth es lento); no muevas el carro mientras baja.</p>
     </div>
     <div class="card">
       <h2>Resumen</h2>
@@ -581,7 +596,7 @@ function setStatus(text, kind) {
 /* ----------------------------- mensajes del carro ----------------------------- */
 function onLine(line) {
   const p = line.split(",");
-  if (p[0] !== "T" && p[0] !== "Q" && p[0] !== "G") log("← " + line);
+  if (p[0] !== "T" && p[0] !== "Q" && p[0] !== "G" && !(p[0] === "Z" && fast && fast.on)) log("← " + line);
   switch (p[0]) {
     case "Q":                                              // v8: telemetria completa
       imuLive(+p[14], +p[15]);
@@ -634,6 +649,9 @@ function onLine(line) {
     case "D":
       if (replay && !replay.paused) replayStepDone(+p[2], +p[3]);
       break;
+    case "Z":                                              // v16: captura a 100 Hz
+      fastLine(p);
+      break;
     case "X":
       if (replay) replayX(p[1]);
       else if (!/^(S|cambio)$/.test(p[1])) toast("El carro rechazó el paso: " + p[1], "warn");
@@ -644,6 +662,55 @@ function onLine(line) {
       break;
   }
 }
+
+/* v16: datos rapidos (100 Hz) para el controlador */
+const FAST_COLS = ["t_carro_ms", "rumbo_deg", "error_rumbo_deg", "giro_dps", "u_correccion", "senal_prueba", "pwm_izq", "pwm_der", "vel_izq_mms", "vel_der_mms", "cmd"];
+let fast = null;            // { on, n, rows, info }
+let fastCsv = null;
+function fastLine(p) {
+  if (p[1] === "INICIO") {
+    fast = { on: true, n: +p[2], rows: [], info: `KP=${p[3]} KI=${p[4]} KD=${p[5]} TF=${(+p[6] / 1000).toFixed(3)}` };
+    $("fastInfo").textContent = `Bajando ${fast.n} muestras… 0 %`;
+    return;
+  }
+  if (!fast || !fast.on) return;
+  if (p[1] === "FIN") {
+    fast.on = false;
+    const head = `# carro MR2006B · datos a 100 Hz · ${new Date().toLocaleString()} · ${fast.info}\n`;
+    fastCsv = { name: "datos100hz_" + stamp() + ".csv", text: head + FAST_COLS.join(",") + "\n" + fast.rows.join("\n") + "\n", type: "text/csv" };
+    $("btnFastSave").disabled = false;
+    $("fastInfo").textContent = `Listo: ${fast.rows.length} de ${fast.n} muestras. Toca "Guardar CSV" y mándamelo.`;
+    toast(`Datos a 100 Hz listos (${fast.rows.length} muestras)`);
+    return;
+  }
+  if (p.length < 12) return;
+  fast.rows.push([p[1], (+p[2] / 100).toFixed(2), (+p[3] / 100).toFixed(2), (+p[4] / 10).toFixed(1), p[5], p[6], p[7], p[8], p[9], p[10], p[11]].join(","));
+  if (fast.rows.length % 50 === 0) $("fastInfo").textContent = `Bajando ${fast.n} muestras… ${Math.round(100 * fast.rows.length / fast.n)} %`;
+}
+function stamp() { const d = new Date(), z = (x) => String(x).padStart(2, "0"); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; }
+$("btnDump").onclick = () => {
+  if (!connected) { toast("Conecta el carro primero", "warn"); return; }
+  if (fast && fast.on) { send("<DUMP>"); fast.on = false; $("fastInfo").textContent = "Cancelado"; return; }
+  send(`<DUMP,${$("fastSecs").value}>`);
+};
+$("btnIdt").onclick = () => {
+  if (!connected) { toast("Conecta el carro primero", "warn"); return; }
+  twoTap($("btnIdt"), () => { send("<IDT>"); toast("🧪 Prueba: 8 s adelante. STOP la cancela"); }, "¿3 m libres enfrente? toca otra vez");
+};
+$("btnFastSave").onclick = async () => {
+  if (!fastCsv) return;
+  const f = fastCsv;
+  try {
+    const file = new File([f.text], f.name, { type: f.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: f.name }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try {
+    const url = URL.createObjectURL(new Blob([f.text], { type: f.type }));
+    const a = document.createElement("a");
+    a.href = url; a.download = f.name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
+  } catch (e) { regShowText(f.text); }
+};
 
 /* v15: grados de giro elegidos por el usuario */
 function fmtAng(a) { a = +a || 0; return Number.isInteger(a) ? String(a) : a.toFixed(1); }
@@ -1278,6 +1345,8 @@ function makeDemo() {
     if (f === "K") return;
     if (f === "?") return out("H,CARRO,5");
     if (/^ANG,\d+$/.test(f)) return;                                    // v15: grados del giro
+    if (/^DUMP/.test(f)) { out("Z,INICIO,3,55,120,4,20"); for (let i = 0; i < 3; i++) out(`Z,${1000 + 10 * i},${i * 5},${i * 5},${i},${i * 10},60,700,640,300,290,F`); out("Z,FIN,3"); return; }
+    if (f === "IDT") { out("I,ID_INICIO,8,60," + Date.now() % 100000); return; }
     if (f === "S") { pend = null; return stop("S"); }
     let m = /^([FBLR])([1-9])?$/.exec(f);
     if (m) {
