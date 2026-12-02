@@ -117,7 +117,7 @@
 <body>
 
 <header>
-  <h1>Carro<small>HM-10 · Bluefy · v17</small></h1>
+  <h1>Carro<small>HM-10 · Bluefy · v18</small></h1>
   <div id="status" class="pill">Desconectado</div>
 </header>
 <div class="connect">
@@ -687,6 +687,7 @@ let fastCsv = null;
 function fastLine(p) {
   if (p[1] === "INICIO") {
     fast = { on: true, n: +p[2], rows: [], info: `KP=${p[3]} KI=${p[4]} KD=${p[5]} TF=${(+p[6] / 1000).toFixed(3)}` };
+    if (planRun && planRun.ph === "baja") planRun.lastZ = Date.now();
     $("fastInfo").textContent = `Bajando ${fast.n} muestras… 0 %`;
     return;
   }
@@ -702,6 +703,7 @@ function fastLine(p) {
     return;
   }
   if (p.length < 12) return;
+  planFastRow(fast.rows.length + 1, fast.n);
   fast.rows.push([p[1], (+p[2] / 100).toFixed(2), (+p[3] / 100).toFixed(2), (+p[4] / 10).toFixed(1), p[5], p[6], p[7], p[8], p[9], p[10], p[11]].join(","));
   if (fast.rows.length % 50 === 0) $("fastInfo").textContent = `Bajando ${fast.n} muestras… ${Math.round(100 * fast.rows.length / fast.n)} %`;
 }
@@ -761,33 +763,59 @@ function planRender() {
   $("btnPlanShare").disabled = n === 0;
 }
 function planEnd(msg, warn) {
-  if (planRun) clearTimeout(planRun.timer);
+  if (planRun) { clearTimeout(planRun.timer); clearTimeout(planRun.tick); }
   planRun = null; planRender(); if (msg) { $("planInfo").textContent = msg; toast(msg, warn ? "warn" : undefined); }
 }
+function planTick() {                       // v18: cuenta regresiva visible mientras avanza
+  if (!planRun || planRun.ph !== "id") return;
+  const left = Math.max(0, 8 - Math.floor((Date.now() - planRun.t0) / 1000));
+  $("planInfo").textContent = `Prueba ${planRun.t.id}: avanzando a velocidad ${planRun.t.v}… ${left} s` + (planRun.ok ? "" : " (esperando respuesta del carro)");
+  planRun.tick = setTimeout(planTick, 500);
+}
+function planDump() {                       // baja los datos (sin depender de que llegue I,ID_FIN)
+  if (!planRun || planRun.ph === "baja") return;
+  clearTimeout(planRun.timer); clearTimeout(planRun.tick);
+  planRun.ph = "baja"; planRun.lastZ = Date.now();
+  $("planInfo").textContent = `Prueba ${planRun.t.id}: bajando datos… 0 % (no muevas el carro, ~1 min)`;
+  send("<DUMP,10>");
+  const wd = () => {
+    if (!planRun || planRun.ph !== "baja") return;
+    if (Date.now() - planRun.lastZ > 20000) { send("<DUMP>"); planEnd("No llegaron los datos por Bluetooth. Repite la prueba", true); return; }
+    planRun.timer = setTimeout(wd, 1000);
+  };
+  planRun.timer = setTimeout(wd, 1000);
+}
 $("btnPlanGo").onclick = () => {
-  if (planRun) { send("<S>"); if (fast && fast.on) send("<DUMP>"); planEnd("Prueba cancelada", true); return; }
+  if (planRun) { send("<S>"); if (fast && fast.on) { send("<DUMP>"); fast.on = false; } planEnd("Prueba cancelada", true); return; }
   if (!connected) { toast("Conecta el carro primero", "warn"); return; }
   const t = planT();
   twoTap($("btnPlanGo"), () => {
-    planRun = { t, ph: "id" };
+    planRun = { t, ph: "id", t0: Date.now(), ok: false };
     send(`<IDT,${t.v}>`);
-    $("planInfo").textContent = `Prueba ${t.id}: avanzando 8 s a velocidad ${t.v}…`;
-    planRun.timer = setTimeout(() => planEnd("El carro no contestó la prueba (¿IMU lista? ¿carro parado?)", true), 15000);
-    planRender();
+    planRender(); planTick();
+    planRun.timer = setTimeout(() => {      // 4 s sin respuesta: reintenta una vez
+      if (planRun && !planRun.ok) { send(`<IDT,${t.v}>`); planRun.t0 = Date.now(); planRun.timer = setTimeout(() => { if (planRun && !planRun.ok) planEnd("El carro no arrancó la prueba: revisa que esté parado y con el IMU listo (círculo verde)", true); }, 4000); }
+    }, 4000);
   }, "¿3 m libres enfrente? toca otra vez");
 };
 function planEvent(p) {                     // eventos I,... y X,...
   if (!planRun) return;
-  if (p[0] === "X") { planEnd("El carro rechazó la prueba: " + (p[1] || ""), true); return; }
-  if (p[1] === "ID_INICIO") { clearTimeout(planRun.timer); planRun.timer = setTimeout(() => planEnd("La prueba no terminó", true), 20000); }
-  if (p[1] === "ID_FIN") {
-    clearTimeout(planRun.timer); planRun.ph = "espera";
-    $("planInfo").textContent = `Prueba ${planRun.t.id}: terminó. Bajando datos en 2 s… no muevas el carro`;
-    planRun.timer = setTimeout(() => {
-      planRun.ph = "baja"; send("<DUMP,10>");
-      planRun.timer = setTimeout(() => planEnd("No llegaron los datos (Bluetooth). Toca ⬇ Bajar datos abajo y luego repite", true), 240000);
-    }, 2000);
+  if (p[0] === "X" && planRun.ph === "id") { planEnd("El carro rechazó la prueba: " + (p[1] || ""), true); return; }
+  if (p[1] === "ID_INICIO" && planRun.ph === "id") {
+    planRun.ok = true; planRun.t0 = Date.now(); clearTimeout(planRun.timer);
+    planRun.timer = setTimeout(() => planDump(), 11000);   // por si no llega ID_FIN
   }
+  if (p[1] === "ID_FIN" && planRun.ph === "id") {
+    clearTimeout(planRun.timer); clearTimeout(planRun.tick); planRun.ph = "espera";
+    $("planInfo").textContent = `Prueba ${planRun.t.id}: terminó. Bajando datos en 2 s… no muevas el carro`;
+    planRun.timer = setTimeout(() => { planRun.ph = "id2"; planDump(); }, 2000);
+  }
+  if (p[1] === "DUMP_VACIO" && planRun.ph === "baja") planEnd("El carro no tenía datos guardados: repite la prueba", true);
+}
+function planFastRow(n, tot) {
+  if (!planRun || planRun.ph !== "baja") return;
+  planRun.lastZ = Date.now();
+  if (n % 25 === 0 || n === 1) $("planInfo").textContent = `Prueba ${planRun.t.id}: bajando datos… ${tot ? Math.round(100 * n / tot) : 0} % (no muevas el carro)`;
 }
 function planFastDone(csv) {                // llamado al terminar de bajar (Z,FIN)
   if (!planRun || planRun.ph !== "baja") return false;
