@@ -48,6 +48,11 @@
   .speed input{flex:1;accent-color:var(--accent)}
   .speed b{font-size:24px;min-width:26px;text-align:center}
   .speed b small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+  .ang{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ang input{width:84px;font-size:20px;font-weight:700;text-align:center;padding:6px}
+  .ang .chips{display:flex;gap:6px;flex:1;justify-content:flex-end}
+  .ang .chips button{padding:6px 10px;font-size:14px;border-radius:10px}
+  .ang .chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-areas:". f ." "l s r" ". b .";gap:10px;margin-top:12px}
   .pad button{min-height:88px;font-size:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px}
   .pad button span{font-size:12px;color:var(--muted)}
@@ -112,7 +117,7 @@
 <body>
 
 <header>
-  <h1>Carro<small>HM-10 · Bluefy · v13</small></h1>
+  <h1>Carro<small>HM-10 · Bluefy · v15</small></h1>
   <div id="status" class="pill">Desconectado</div>
 </header>
 <div class="connect">
@@ -150,6 +155,12 @@
       <b id="speedVal">5</b>
     </div>
 
+    <div class="card ang">
+      <span>Giro</span>
+      <input type="number" id="turnAng" min="1" max="360" step="0.5" inputmode="decimal"><b>°</b>
+      <div class="chips"><button data-a="15">15°</button><button data-a="45">45°</button><button data-a="90">90°</button><button data-a="180">180°</button></div>
+    </div>
+
     <div class="pad">
       <button class="dir f" data-d="F">▲<span>Adelante</span></button>
       <button class="dir l" data-d="L">◀<span>Izquierda</span></button>
@@ -158,7 +169,7 @@
       <button class="dir b" data-d="B">▼<span>Atrás</span></button>
     </div>
     <button id="btnWp" class="wpbtn">📍 WAYPOINT</button>
-    <p class="hint">Toca una flecha: el carro sigue hasta que toques STOP u otra flecha. Cada movimiento se guarda con lo que contó cada encoder. <b>WAYPOINT</b> para el carro y guarda ese punto: en Automático el carro llega ahí, se detiene 10 s y sigue.</p>
+    <p class="hint">Toca una flecha: el carro sigue hasta que toques STOP u otra flecha. <b>Izquierda/Derecha</b> giran los grados que pongas en <b>Giro</b> y se paran solas; cada giro se guarda con sus grados. Cada movimiento se guarda con lo que contó cada encoder. <b>WAYPOINT</b> para el carro y guarda ese punto: en Automático el carro llega ahí, se detiene 10 s y sigue.</p>
 
     <div class="card">
       <div class="row">
@@ -288,6 +299,7 @@
    El HM-10 tiene el servicio FFE0 y la caracteristica FFE1: lo que se escribe
    ahi sale por su TX hacia el STM32, y lo que el STM32 manda llega como notificacion.
    Protocolo (ver car.c):  app -> carro  <F5> <B5> <L5> <R5> <S> <K> <?> <P,F,5,12345>
+                           v15: <ANG,900> = cada L/R gira 90.0 grados;  <P,L,5,900> = repetir un giro de 90.0 grados
                            carro -> app  H,  T,izq,der  E,dir,vel,izq,der,ms  D,dir,izq,der,ms  X,motivo,..  W,motivo
    ==================================================================== */
 
@@ -344,6 +356,8 @@ async function step(what, fn) {                      // marca en que paso fallo 
 let link = null;            // { send(text), close() }
 let connected = false, carOk = false;
 let speed = load("carro_vel", 5);
+let turnAng = load("carro_giro", 90);     // v15: grados de cada giro L/R (los decides tu)
+let lastTurnAng = turnAng;
 let route = load("carro_ruta_actual", []);
 let saved = load("carro_rutas", {});
 let moving = null;          // direccion que se mando (UI)
@@ -490,6 +504,7 @@ function onConnected(name) {
   setStatus();
   pingT0 = performance.now();
   send("<?>");
+  setTimeout(() => connected && send(angFrame(turnAng), true), 200);   // v15: grados del giro
   if (regOn) { regEvent("", "BLE_CONECTADO", name); setTimeout(() => connected && send("<Q1>", true), 300); }
   clearInterval(keepTimer);
   keepTimer = setInterval(() => { if (connected && pendingWrites < 2) send("<K>", true); }, 500);   // "sigo aqui"
@@ -604,12 +619,14 @@ function onLine(line) {
         toast(`⚠ El encoder ${Math.abs(st.l) < Math.abs(st.r) ? "izquierdo" : "derecho"} casi no contó: revisa sus cables`, "warn");
       $("liveL").textContent = mm(st.l);
       $("liveR").textContent = mm(st.r);
-      if ($("rec").checked && avg(st) >= MIN_COUNTS && !replay) {
+      const esGiro = (st.d === "L" || st.d === "R");
+      if (esGiro) st.a = lastTurnAng;                      // v15: el giro se guarda con sus grados
+      if ($("rec").checked && (avg(st) >= MIN_COUNTS || esGiro) && !replay) {
         st.g = gpsSnap();                                  // v11: donde quedo el carro al terminar el paso
         route.push(st);
         store("carro_ruta_actual", route);
         renderSteps();
-        toast(`Guardado ${route.length}: ${NAMES[st.d]} ${mm(avg(st))} mm`);
+        toast(esGiro ? `Guardado ${route.length}: ${NAMES[st.d]} ${fmtAng(st.a)}°` : `Guardado ${route.length}: ${NAMES[st.d]} ${mm(avg(st))} mm`);
       }
       if (wpPending) addWaypoint();                        // v9: el waypoint va despues del movimiento que termino
       break;
@@ -628,6 +645,23 @@ function onLine(line) {
   }
 }
 
+/* v15: grados de giro elegidos por el usuario */
+function fmtAng(a) { a = +a || 0; return Number.isInteger(a) ? String(a) : a.toFixed(1); }
+function stepAng(s) { return (s && +s.a > 0) ? +s.a : turnAng; }
+function angFrame(a) { return `<ANG,${Math.round(a * 10)}>`; }
+function setTurnAng(v, quiet) {
+  v = Math.round((+v || 0) * 2) / 2;
+  if (!(v >= 1 && v <= 360)) { toast("El giro va de 1 a 360 grados", "warn"); $("turnAng").value = fmtAng(turnAng); return; }
+  turnAng = v; store("carro_giro", v);
+  $("turnAng").value = fmtAng(v);
+  document.querySelectorAll(".ang .chips button").forEach((b) => b.classList.toggle("on", +b.dataset.a === v));
+  if (connected) send(angFrame(v), true);
+  if (!quiet) toast(`Cada giro: ${fmtAng(v)}°`);
+}
+$("turnAng").onchange = () => setTurnAng($("turnAng").value);
+document.querySelectorAll(".ang .chips button").forEach((b) => { b.onclick = () => setTurnAng(b.dataset.a); });
+setTurnAng(turnAng, true);
+
 /* ----------------------------- manejo manual ----------------------------- */
 function setMoving(d) {
   moving = d;
@@ -638,6 +672,7 @@ function setMoving(d) {
 function drive(d) {
   if (replay) { toast("Se canceló la repetición", "warn"); stopReplay(false); }
   endMove();
+  if (d === "L" || d === "R") { lastTurnAng = turnAng; send(angFrame(turnAng), true); }   // v15: primero los grados, luego el giro
   if (!send(`<${d}${speed}>`)) return;
   $("liveL").textContent = "0.0"; $("liveR").textContent = "0.0";
   setMoving(d);
@@ -668,7 +703,9 @@ function savePend() {
   if (!p) return;
   clearTimeout(p.timer);
   if (!$("rec").checked) return;
-  route.push({ d: p.d, v: p.v, l: 0, r: 0, ms: p.ms, t: 1, g: gpsSnap() });
+  const ps = { d: p.d, v: p.v, l: 0, r: 0, ms: p.ms, t: 1, g: gpsSnap() };
+  if (p.d === "L" || p.d === "R") ps.a = lastTurnAng;
+  route.push(ps);
   store("carro_ruta_actual", route);
   renderSteps();
   toast(`Guardado ${route.length}: ${NAMES[p.d]} ${(p.ms / 1000).toFixed(1)} s (por tiempo)`);
@@ -735,6 +772,8 @@ function twoTap(btn, fn, ask) {
 function stepText(s, i, steps) {
   if (s.d === "W") return `<span class="txt">📍 Waypoint ${wpNum(steps || route, i)}
     <small>se para aquí ${(s.ms || WP_MS) / 1000} s en Automático${s.g ? " · 🛰 con GPS" : ""}</small></span>`;
+  if (s.d === "L" || s.d === "R") return `<span class="txt">${NAMES[s.d]} ${fmtAng(stepAng(s))}° · vel ${s.v}
+    <small>${s.a ? "" : "sin grados guardados: usa el Giro actual · "}${s.t ? "guardado por tiempo" : `izq ${mm(s.l)} mm · der ${mm(s.r)} mm`} · ${(s.ms / 1000).toFixed(1)} s</small></span>`;
   if (s.t) return `<span class="txt">${NAMES[s.d]} · vel ${s.v}
     <small>⏱ ${(s.ms / 1000).toFixed(1)} s · guardado por tiempo (el carro no mandó encoders)</small></span>`;
   return `<span class="txt">${NAMES[s.d]} · vel ${s.v}
@@ -743,9 +782,10 @@ function stepText(s, i, steps) {
 
 function summary(steps) {
   let rect = 0, giro = 0, tms = 0, nwp = 0;
-  steps.forEach((s) => { if (s.d === "W") nwp++; else if (s.t) tms += s.ms; else if (s.d === "F" || s.d === "B") rect += avg(s); else giro += avg(s); });
+  let ngiro = 0;
+  steps.forEach((s) => { if (s.d === "W") nwp++; else if (s.d === "L" || s.d === "R") { ngiro++; giro += stepAng(s); } else if (s.t) tms += s.ms; else rect += avg(s); });
   if (!steps.length) return "";
-  return `${steps.length} pasos · en recta ${mm(rect)} mm · en giros ${mm(giro)} mm de llanta` +
+  return `${steps.length} pasos · en recta ${mm(rect)} mm · ${ngiro} giro${ngiro === 1 ? "" : "s"} (${fmtAng(giro)}° en total)` +
     (tms ? ` · por tiempo ${(tms / 1000).toFixed(1)} s` : "") + (nwp ? ` · ${nwp} waypoint${nwp > 1 ? "s" : ""}` : "");
 }
 
@@ -941,9 +981,10 @@ function sendStep() {
     return;
   }
   if (s.t) {                                               // paso por tiempo: misma direccion el mismo tiempo
+    if (s.d === "L" || s.d === "R") send(angFrame(stepAng(s)), true);   // v15: los grados de ese giro
     if (!send(`<${s.d}${s.v}>`)) { endReplay("Sin conexión"); return; }
     clearTimeout(replay.timer);
-    const tms = (s.d === "L" || s.d === "R") ? Math.max(s.ms, 3000) : s.ms;   // un giro de 90 lo termina el carro solo: no se corta antes
+    const tms = (s.d === "L" || s.d === "R") ? Math.max(s.ms, 3000 + 40 * stepAng(s)) : s.ms;   // un giro de 90 lo termina el carro solo: no se corta antes
     replay.timer = setTimeout(() => {
       if (!replay) return;
       replay.ownStop = true; send("<S>");
@@ -951,7 +992,8 @@ function sendStep() {
     }, tms);
     return;
   }
-  if (!send(`<P,${s.d},${s.v},${avg(s)}>`)) { endReplay("Sin conexión"); return; }
+  const pv = (s.d === "L" || s.d === "R") ? Math.round(stepAng(s) * 10) : avg(s);   // v15: en giros va grados x10
+  if (!send(`<P,${s.d},${s.v},${pv}>`)) { endReplay("Sin conexión"); return; }
   clearTimeout(replay.timer);
   replay.toFn = () => {                                   // v7: no llegó la D del carro: no se abandona la ruta
     if (!replay) return;
@@ -1235,6 +1277,7 @@ function makeDemo() {
   function frame(f) {
     if (f === "K") return;
     if (f === "?") return out("H,CARRO,5");
+    if (/^ANG,\d+$/.test(f)) return;                                    // v15: grados del giro
     if (f === "S") { pend = null; return stop("S"); }
     let m = /^([FBLR])([1-9])?$/.exec(f);
     if (m) {
