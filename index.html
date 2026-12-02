@@ -117,7 +117,7 @@
 <body>
 
 <header>
-  <h1>Carro<small>HM-10 · Bluefy · v16</small></h1>
+  <h1>Carro<small>HM-10 · Bluefy · v17</small></h1>
   <div id="status" class="pill">Desconectado</div>
 </header>
 <div class="connect">
@@ -277,6 +277,21 @@
         <button id="btnRegClear">Borrar registro</button>
       </div>
       <p class="hint">Mientras graba, el carro manda 5 datos por segundo en movimiento (1 por segundo parado): rumbo, error, giro, corrección, PWM, encoders, velocidades y el estado del IMU. Los avisos (IMU perdido o recuperado, huecos sin dato, cada giro y cortes del Bluetooth) quedan como renglones de "evento". Sigue grabando aunque cambies de pestaña; si se corta el Bluetooth, al reconectar sigue solo.</p>
+    </div>
+    <div class="card">
+      <h2>🧪 Plan de pruebas para el controlador</h2>
+      <p class="hint">Escoge la prueba, deja ~3 m libres enfrente y toca ▶. La app hace todo sola: avanza 8 s, espera, baja los datos (~1 min, no muevas el carro) y guarda el archivo con su nombre. Al final toca "Mandar todas".</p>
+      <div id="planList" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0"></div>
+      <p id="planDesc" style="margin:6px 0;font-weight:600"></p>
+      <div class="row btns">
+        <button id="btnPlanGo" class="primary">▶ Hacer prueba</button>
+      </div>
+      <div class="row btns">
+        <button id="btnPlanShare">📦 Mandar todas</button>
+        <button id="btnPlanOne">💾 Solo esta</button>
+        <button id="btnPlanDel">🗑 Borrar esta</button>
+      </div>
+      <p class="hint" id="planInfo"></p>
     </div>
     <div class="card">
       <h2>Datos rápidos (100 por segundo)</h2>
@@ -604,6 +619,7 @@ function onLine(line) {
       break;
     case "I":                                              // v8: eventos del carro
       regCarEvent(p);
+      planEvent(p);
       if (replay && !replay.paused && replay.toFn && /^(OBSTACULO|DESVIO_FIN)$/.test(p[1])) {   // v10: el desvio tarda: no cortar el paso
         clearTimeout(replay.timer); replay.timer = setTimeout(replay.toFn, 60000);
       }
@@ -653,6 +669,7 @@ function onLine(line) {
       fastLine(p);
       break;
     case "X":
+      planEvent(p);
       if (replay) replayX(p[1]);
       else if (!/^(S|cambio)$/.test(p[1])) toast("El carro rechazó el paso: " + p[1], "warn");
       break;
@@ -679,6 +696,7 @@ function fastLine(p) {
     const head = `# carro MR2006B · datos a 100 Hz · ${new Date().toLocaleString()} · ${fast.info}\n`;
     fastCsv = { name: "datos100hz_" + stamp() + ".csv", text: head + FAST_COLS.join(",") + "\n" + fast.rows.join("\n") + "\n", type: "text/csv" };
     $("btnFastSave").disabled = false;
+    if (planFastDone(fastCsv)) return;
     $("fastInfo").textContent = `Listo: ${fast.rows.length} de ${fast.n} muestras. Toca "Guardar CSV" y mándamelo.`;
     toast(`Datos a 100 Hz listos (${fast.rows.length} muestras)`);
     return;
@@ -711,6 +729,94 @@ $("btnFastSave").onclick = async () => {
     setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
   } catch (e) { regShowText(f.text); }
 };
+
+
+/* v17: plan de pruebas (3 velocidades x 3 + otro piso + bateria gastada) */
+const PLAN = [
+  { id: "1a", v: 3, d: "Velocidad baja (3) · batería cargada · piso de la ruta" },
+  { id: "1b", v: 3, d: "Velocidad baja (3) · batería cargada · piso de la ruta" },
+  { id: "1c", v: 3, d: "Velocidad baja (3) · batería cargada · piso de la ruta" },
+  { id: "2a", v: 5, d: "Velocidad media (5) · batería cargada · piso de la ruta" },
+  { id: "2b", v: 5, d: "Velocidad media (5) · batería cargada · piso de la ruta" },
+  { id: "2c", v: 5, d: "Velocidad media (5) · batería cargada · piso de la ruta" },
+  { id: "3a", v: 8, d: "Velocidad alta (8) · batería cargada · piso de la ruta" },
+  { id: "3b", v: 8, d: "Velocidad alta (8) · batería cargada · piso de la ruta" },
+  { id: "3c", v: 8, d: "Velocidad alta (8) · batería cargada · piso de la ruta" },
+  { id: "4",  v: 5, d: "Velocidad media (5) · batería cargada · OTRO piso (liso o azulejo)" },
+  { id: "5",  v: 5, d: "Velocidad media (5) · batería GASTADA (hazla al final) · piso de la ruta" },
+];
+let planDone = load("carro_plan", {});      // id -> { name, text }
+let planSel = (PLAN.find((t) => !planDone[t.id]) || PLAN[0]).id;
+let planRun = null;                         // { t, ph: "id"|"espera"|"baja", timer }
+function planT() { return PLAN.find((t) => t.id === planSel); }
+function planRender() {
+  $("planList").innerHTML = PLAN.map((t) => `<button data-plan="${t.id}" style="padding:8px 0;${t.id === planSel ? "outline:2px solid var(--accent);" : ""}${planDone[t.id] ? "background:#1d5e3a;" : ""}">${planDone[t.id] ? "✓ " : ""}${t.id}</button>`).join("");
+  document.querySelectorAll("[data-plan]").forEach((b) => b.onclick = () => { if (planRun) return; planSel = b.dataset.plan; planRender(); });
+  const t = planT(), n = Object.keys(planDone).length;
+  $("planDesc").textContent = `Prueba ${t.id}: ${t.d}`;
+  if (!planRun) $("planInfo").textContent = `${n} de ${PLAN.length} guardadas.` + (planDone[t.id] ? " Esta ya está hecha: si la repites se reemplaza." : "");
+  $("btnPlanGo").textContent = planRun ? "■ Cancelar" : `▶ Hacer prueba ${t.id}`;
+  $("btnPlanOne").disabled = !planDone[t.id];
+  $("btnPlanDel").disabled = !planDone[t.id];
+  $("btnPlanShare").disabled = n === 0;
+}
+function planEnd(msg, warn) {
+  if (planRun) clearTimeout(planRun.timer);
+  planRun = null; planRender(); if (msg) { $("planInfo").textContent = msg; toast(msg, warn ? "warn" : undefined); }
+}
+$("btnPlanGo").onclick = () => {
+  if (planRun) { send("<S>"); if (fast && fast.on) send("<DUMP>"); planEnd("Prueba cancelada", true); return; }
+  if (!connected) { toast("Conecta el carro primero", "warn"); return; }
+  const t = planT();
+  twoTap($("btnPlanGo"), () => {
+    planRun = { t, ph: "id" };
+    send(`<IDT,${t.v}>`);
+    $("planInfo").textContent = `Prueba ${t.id}: avanzando 8 s a velocidad ${t.v}…`;
+    planRun.timer = setTimeout(() => planEnd("El carro no contestó la prueba (¿IMU lista? ¿carro parado?)", true), 15000);
+    planRender();
+  }, "¿3 m libres enfrente? toca otra vez");
+};
+function planEvent(p) {                     // eventos I,... y X,...
+  if (!planRun) return;
+  if (p[0] === "X") { planEnd("El carro rechazó la prueba: " + (p[1] || ""), true); return; }
+  if (p[1] === "ID_INICIO") { clearTimeout(planRun.timer); planRun.timer = setTimeout(() => planEnd("La prueba no terminó", true), 20000); }
+  if (p[1] === "ID_FIN") {
+    clearTimeout(planRun.timer); planRun.ph = "espera";
+    $("planInfo").textContent = `Prueba ${planRun.t.id}: terminó. Bajando datos en 2 s… no muevas el carro`;
+    planRun.timer = setTimeout(() => {
+      planRun.ph = "baja"; send("<DUMP,10>");
+      planRun.timer = setTimeout(() => planEnd("No llegaron los datos (Bluetooth). Toca ⬇ Bajar datos abajo y luego repite", true), 240000);
+    }, 2000);
+  }
+}
+function planFastDone(csv) {                // llamado al terminar de bajar (Z,FIN)
+  if (!planRun || planRun.ph !== "baja") return false;
+  const t = planRun.t;
+  const name = `prueba_${t.id}_vel${t.v}_` + csv.name;
+  const text = `# PRUEBA ${t.id} · velocidad ${t.v} · ${t.d}\n` + csv.text;
+  planDone[t.id] = { name, text };
+  try { store("carro_plan", planDone); } catch (e) { toast("No cupo en la memoria del cel: toca 💾 Solo esta", "warn"); }
+  const nx = PLAN.find((x) => !planDone[x.id]);
+  const msg = `✓ Prueba ${t.id} guardada (${csv.text.split("\n").length - 3} muestras).` + (nx ? ` Siguiente: ${nx.id}` : " ¡Ya están todas! Toca 📦 Mandar todas");
+  if (nx) planSel = nx.id;
+  planEnd(msg);
+  return true;
+}
+async function shareFiles(list) {
+  const files = list.map((f) => new File([f.text], f.name, { type: "text/csv" }));
+  try {
+    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: "Pruebas del carro" }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  list.forEach((f, i) => setTimeout(() => {
+    const url = URL.createObjectURL(new Blob([f.text], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
+  }, i * 600));
+}
+$("btnPlanShare").onclick = () => shareFiles(PLAN.filter((t) => planDone[t.id]).map((t) => planDone[t.id]));
+$("btnPlanOne").onclick = () => { const f = planDone[planSel]; if (f) shareFiles([f]); };
+$("btnPlanDel").onclick = () => twoTap($("btnPlanDel"), () => { delete planDone[planSel]; store("carro_plan", planDone); planRender(); }, "¿Borrar? toca otra vez");
+planRender();
 
 /* v15: grados de giro elegidos por el usuario */
 function fmtAng(a) { a = +a || 0; return Number.isInteger(a) ? String(a) : a.toFixed(1); }
@@ -1346,7 +1452,7 @@ function makeDemo() {
     if (f === "?") return out("H,CARRO,5");
     if (/^ANG,\d+$/.test(f)) return;                                    // v15: grados del giro
     if (/^DUMP/.test(f)) { out("Z,INICIO,3,55,120,4,20"); for (let i = 0; i < 3; i++) out(`Z,${1000 + 10 * i},${i * 5},${i * 5},${i},${i * 10},60,700,640,300,290,F`); out("Z,FIN,3"); return; }
-    if (f === "IDT") { out("I,ID_INICIO,8,60," + Date.now() % 100000); return; }
+    if (/^IDT/.test(f)) { out("I,ID_INICIO,8,60," + Date.now() % 100000); setTimeout(() => out("I,ID_FIN,8000," + Date.now() % 100000), 3000); return; }
     if (f === "S") { pend = null; return stop("S"); }
     let m = /^([FBLR])([1-9])?$/.exec(f);
     if (m) {
