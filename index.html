@@ -117,7 +117,7 @@
 <body>
 
 <header>
-  <h1>Carro<small>HM-10 · Bluefy · v18</small></h1>
+  <h1>Carro<small>HM-10 · Bluefy · v19</small></h1>
   <div id="status" class="pill">Desconectado</div>
 </header>
 <div class="connect">
@@ -323,6 +323,8 @@
 <div id="toast"></div>
 
 <script>
+const MOVIL = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);   // v19: en la compu los CSV se descargan directo a Descargas
+
 "use strict";
 /* ====================================================================
    Carro MR2006B - app web para Bluefy (Web Bluetooth) con un HM-10.
@@ -722,7 +724,7 @@ $("btnFastSave").onclick = async () => {
   const f = fastCsv;
   try {
     const file = new File([f.text], f.name, { type: f.type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: f.name }); return; }
+    if (MOVIL && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: f.name }); return; }
   } catch (e) { if (e && e.name === "AbortError") return; }
   try {
     const url = URL.createObjectURL(new Blob([f.text], { type: f.type }));
@@ -833,7 +835,7 @@ function planFastDone(csv) {                // llamado al terminar de bajar (Z,F
 async function shareFiles(list) {
   const files = list.map((f) => new File([f.text], f.name, { type: "text/csv" }));
   try {
-    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: "Pruebas del carro" }); return; }
+    if (MOVIL && navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: "Pruebas del carro" }); return; }
   } catch (e) { if (e && e.name === "AbortError") return; }
   list.forEach((f, i) => setTimeout(() => {
     const url = URL.createObjectURL(new Blob([f.text], { type: "text/csv" }));
@@ -1377,7 +1379,7 @@ async function regExport(kind) {
   const f = regFile(kind);
   try {                                                  // en iPhone la hoja de compartir permite guardarlo en Archivos o mandarlo
     const file = new File([f.text], f.name, { type: f.type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: f.name }); return; }
+    if (MOVIL && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: f.name }); return; }
   } catch (e) { if (e && e.name === "AbortError") return; }
   try {
     const url = URL.createObjectURL(new Blob([f.text], { type: f.type }));
