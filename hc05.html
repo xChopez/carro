@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1115">
+<title>Carro MR2006B · HC-05</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --text:#e9ecf2; --muted:#8b94a7; --accent:#4c8dff; --go:#1f9d63; --stop:#e5484d; --warn:#f2a531;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 16px)}
+  button,input,select{font:inherit;color:inherit}
+  button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+    border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 14px;cursor:pointer}
+  button:disabled{opacity:.4}
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px}
+  header h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+  header h1 small{color:var(--muted);font-weight:500;font-size:13px;margin-left:6px}
+  .pill{font-size:13px;padding:5px 10px;border-radius:999px;background:#2a1b1d;color:#ff9a9d;border:1px solid #4a2427;white-space:nowrap}
+  .pill.on{background:#132a20;color:#6be3a6;border-color:#1f4a35}
+  .pill.mid{background:#2c2413;color:#ffd27a;border-color:#4d3d18}
+  .connect{display:flex;gap:8px;padding:8px 16px}
+  .connect button{flex:1}
+  .primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .ghost{background:transparent}
+  nav.tabs{display:flex;margin:8px 16px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  nav.tabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:10px;font-weight:600;color:var(--muted)}
+  nav.tabs button.active{background:var(--panel2);color:var(--text)}
+  main{padding:0 16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+  .card h2{font-size:15px;margin:0;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .btns{margin-top:10px}
+  .btns button,.btns input{flex:1;min-width:0}
+  input[type=text],input[type=number],select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+  input[type=number]{width:90px;text-align:right}
+  .live{display:flex;justify-content:space-between;align-items:center}
+  .live .what{font-size:20px;font-weight:700}
+  .live .nums{display:flex;gap:14px;color:var(--muted);font-size:14px;text-align:right}
+  .live .nums b{color:var(--text);font-variant-numeric:tabular-nums;font-size:17px}
+  .speed{display:flex;align-items:center;gap:12px}
+  .speed input{flex:1;accent-color:var(--accent)}
+  .speed b{font-size:24px;min-width:26px;text-align:center}
+  .speed b small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+  .ang{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ang input{width:84px;font-size:20px;font-weight:700;text-align:center;padding:6px}
+  .ang .chips{display:flex;gap:6px;flex:1;justify-content:flex-end}
+  .ang .chips button{padding:6px 10px;font-size:14px;border-radius:10px}
+  .ang .chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-areas:". f ." "l s r" ". b .";gap:10px;margin-top:12px}
+  .pad button{min-height:88px;font-size:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px}
+  .pad button span{font-size:12px;color:var(--muted)}
+  .pad .f{grid-area:f}.pad .l{grid-area:l}.pad .r{grid-area:r}.pad .b{grid-area:b}
+  .pad .s{grid-area:s;background:var(--stop);border-color:var(--stop);color:#fff;font-size:20px;font-weight:800}
+  .pad button.active{background:var(--go);border-color:var(--go);color:#fff}
+  .pad button.active span{color:#d9ffe9}
+  .hint{color:var(--muted);font-size:13px;margin:8px 2px 0}
+  .wpbtn{width:100%;margin-top:10px;min-height:56px;font-size:18px;font-weight:800;background:#3a2a07;border-color:var(--warn);color:#ffd27a;border-radius:16px}
+  ol.steps li.wp .txt{color:#ffd27a}
+  ol.steps{list-style:none;margin:10px 0 0;padding:0;max-height:300px;overflow:auto}
+  ol.steps li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--line)}
+  ol.steps li:first-child{border-top:0}
+  ol.steps .n{color:var(--muted);width:22px;text-align:right;font-variant-numeric:tabular-nums}
+  ol.steps .ic{font-size:18px;width:22px;text-align:center}
+  ol.steps .txt{flex:1;min-width:0}
+  ol.steps .txt small{display:block;color:var(--muted);font-size:12px}
+  ol.steps .del{padding:4px 10px;background:transparent;color:var(--muted)}
+  ol.steps li.run{background:#1b2a44;border-radius:8px}
+  #autoSteps li{cursor:pointer}
+  ol.steps li.start{outline:2px solid var(--accent);border-radius:8px}
+  ol.steps li.skip{opacity:.4}
+  ol.steps li.ok .ic{color:#6be3a6}
+  ol.steps li.bad .ic{color:#ff8a8d}
+  .empty{color:var(--muted);font-size:14px;padding:10px 2px}
+  .sum{color:var(--muted);font-size:13px;margin-top:8px}
+  .switch{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+  .switch input{width:20px;height:20px;accent-color:var(--stop)}
+  .go{background:var(--go);border-color:var(--go);color:#fff;font-weight:700}
+  .stopbtn{background:var(--stop);border-color:var(--stop);color:#fff;font-weight:800}
+  #autoStatus{margin-top:10px;font-size:14px;color:var(--muted);min-height:20px}
+  ul.saved{list-style:none;margin:8px 0 0;padding:0}
+  ul.saved li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  ul.saved li:first-child{border-top:0}
+  ul.saved li .txt{flex:1 1 100%;font-weight:600}
+  ul.saved li small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+  ul.saved li button{flex:1;padding:8px 10px}
+  ul.saved li button.x{flex:0 0 auto}
+  details summary{color:var(--muted);font-size:14px;cursor:pointer}
+  pre#log{white-space:pre-wrap;font:12px/1.35 ui-monospace,Menlo,monospace;color:#b6bfd2;max-height:220px;overflow:auto;margin:8px 0 0}
+  #toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);background:#262b36;border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;font-size:14px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:9}
+  #toast.show{opacity:1;transform:none}
+  #toast.warn{border-color:var(--warn);color:#ffd27a}
+  .demo-tag{display:none;font-size:12px;color:#ffd27a;margin:6px 16px 0}
+  body.demo .demo-tag{display:block}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+  .kv:first-child{border-top:0}
+  .kv span{color:var(--muted)}
+  .kv b{font-weight:600;text-align:right}
+  #btInfo{margin-top:6px}
+  ul.devs{list-style:none;margin:8px 0 0;padding:0}
+  ul.devs li{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+  ul.devs li:first-child{border-top:0}
+  ul.devs .txt{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+  ul.devs .txt small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+  ul.devs button{padding:8px 12px}
+  .tag{font-size:11px;font-weight:600;color:#6be3a6;border:1px solid #1f4a35;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Carro<small>HC-05 · Chrome · v20</small></h1>
+  <div id="status" class="pill">Desconectado</div>
+</header>
+<div class="connect">
+  <button id="btnConnect" class="primary">Conectar carro</button>
+  <button id="btnDemo" class="ghost">Probar sin carro</button>
+</div>
+<div class="demo-tag">Modo prueba: es un carro simulado, no se mueve nada de verdad.</div>
+
+<nav class="tabs">
+  <button data-tab="manual" class="active">Manual</button>
+  <button data-tab="auto">Automático</button>
+  <button data-tab="bt">Bluetooth</button>
+  <button data-tab="reg">Registro</button>
+</nav>
+
+<main>
+  <!-- ======================= MANUAL ======================= -->
+  <section id="tab-manual">
+    <div class="card live">
+      <div class="what" id="liveWhat">Parado</div>
+      <div class="nums">
+        <div>Izq<br><b id="liveL">0.0</b> mm</div>
+        <div>Der<br><b id="liveR">0.0</b> mm</div>
+      </div>
+    </div>
+
+    <div class="card live" id="gpsCard">
+      <div class="what" style="font-size:16px">🛰 GPS</div>
+      <div class="nums" style="max-width:75%"><div id="gpsTxt">sin datos del carro</div></div>
+    </div>
+
+    <div class="card speed">
+      <span>Velocidad</span>
+      <input type="range" id="speed" min="1" max="9" step="1" value="5">
+      <b id="speedVal">5</b>
+    </div>
+
+    <div class="card ang">
+      <span>Giro</span>
+      <input type="number" id="turnAng" min="1" max="360" step="0.5" inputmode="decimal"><b>°</b>
+      <div class="chips"><button data-a="15">15°</button><button data-a="45">45°</button><button data-a="90">90°</button><button data-a="180">180°</button></div>
+    </div>
+
+    <div class="pad">
+      <button class="dir f" data-d="F">▲<span>Adelante</span></button>
+      <button class="dir l" data-d="L">◀<span>Izquierda</span></button>
+      <button class="s" id="btnStop">STOP</button>
+      <button class="dir r" data-d="R">▶<span>Derecha</span></button>
+      <button class="dir b" data-d="B">▼<span>Atrás</span></button>
+    </div>
+    <button id="btnWp" class="wpbtn">📍 WAYPOINT</button>
+    <p class="hint">Toca una flecha: el carro sigue hasta que toques STOP u otra flecha. <b>Izquierda/Derecha</b> giran los grados que pongas en <b>Giro</b> y se paran solas; cada giro se guarda con sus grados. Cada movimiento se guarda con lo que contó cada encoder. <b>WAYPOINT</b> para el carro y guarda ese punto: en Automático el carro llega ahí, se detiene 10 s y sigue.</p>
+
+    <div class="card">
+      <div class="row">
+        <h2>Ruta grabada</h2>
+        <label class="switch"><input type="checkbox" id="rec" checked> Grabando</label>
+      </div>
+      <ol class="steps" id="steps"></ol>
+      <div class="sum" id="sum"></div>
+      <div class="row btns">
+        <button id="btnUndo">Borrar último</button>
+        <button id="btnClear">Nueva ruta</button>
+      </div>
+      <div class="row btns">
+        <input type="text" id="routeName" placeholder="Nombre (ej. pista 1)" maxlength="30">
+        <button id="btnSave">Guardar ruta</button>
+      </div>
+      <p class="hint">Si el carro no contesta con sus encoders, cada paso se guarda por tiempo (⏱) y se repite igual: misma dirección el mismo tiempo.</p>
+    </div>
+
+    <div class="card">
+      <h2>Ruta dentro del carro</h2>
+      <p class="hint">El carro la graba él solo con sus encoders y el IMU (no necesita que conteste). Graba → maneja con las flechas → Terminar → Repetir. Se borra al apagar el carro.</p>
+      <div class="row btns">
+        <button id="btnCarG">● Grabar en el carro</button>
+        <button id="btnCarE">Terminar</button>
+        <button id="btnCarP" class="go">▶ Repetir en el carro</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== AUTOMATICO ===================== -->
+  <section id="tab-auto" hidden>
+    <div class="card">
+      <h2>Ruta a repetir</h2>
+      <div style="margin-top:10px"><select id="routeSel"></select></div>
+      <ol class="steps" id="autoSteps"></ol>
+      <div class="row btns">
+        <span class="switch">Pausa entre pasos</span>
+        <span><input type="number" id="pause" min="0" max="5000" step="100" value="500"> ms</span>
+      </div>
+      <div class="row btns">
+        <button id="btnPlay" class="go">▶ Repetir ruta</button>
+        <button id="btnAutoStop" class="stopbtn">■ PARAR</button>
+      </div>
+      <div id="autoStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>🔵 Vuelta sin Bluetooth</h2>
+      <div class="row btns">
+        <button id="btnLoadRoute" class="primary">📥 Cargar ruta al carro</button>
+        <button id="btnLogGet">📤 Extraer datos</button>
+      </div>
+      <div id="offInfo" style="margin-top:8px;font-weight:600"></div>
+      <p class="hint"><b>1.</b> Conectado, escoge la ruta arriba y toca <b>Cargar ruta al carro</b> (se queda guardada en la STM aunque la apagues).
+      <b>2.</b> Desconecta el Bluetooth. <b>3.</b> Pica el <b>botón azul</b> de la Nucleo: el LED parpadea rápido 3 s y arranca (si parpadea rápido y no arranca, no hay ruta cargada). Otra vez el botón azul = parar.
+      <b>4.</b> Al terminar, conecta y toca <b>Extraer datos</b>: baja un CSV con las mismas columnas del Registro (~1 min por cada 2 min de vuelta).
+      Cargar otra ruta borra los datos de la vuelta anterior: extráelos antes.</p>
+    </div>
+
+    <div class="card">
+      <h2>Rutas guardadas</h2>
+      <ul class="saved" id="saved"></ul>
+    </div>
+  </section>
+
+  <!-- ===================== BLUETOOTH ===================== -->
+  <section id="tab-bt" hidden>
+    <div class="card">
+      <h2>Conexión</h2>
+      <div id="btInfo"></div>
+      <div class="row btns">
+        <button id="btnScanHm" class="primary">Buscar HC-05</button>
+        <button id="btnScanAll">Todos los puertos</button>
+      </div>
+      <div class="row btns">
+        <button id="btnPing">Probar carro</button>
+        <button id="btnDisc">Desconectar</button>
+      </div>
+      <p class="hint">Antes, empareja el HC-05 en la configuración de Bluetooth de la computadora (PIN 1234 o 0000). "Buscar HC-05" abre la lista de Chrome solo con módulos Bluetooth serie: elige el tuyo. Si no sale, usa "Todos los puertos" y elige el puerto COM del HC-05 (en Windows salen dos: prueba el de "saliente"). Cierra Tera Term, Arduino o cualquier programa que lo esté usando.</p>
+    </div>
+
+    <div class="card" id="scanCard" hidden>
+      <div class="row"><h2>Cerca, en vivo</h2><button id="btnLive">Escanear</button></div>
+      <ul class="devs" id="liveList"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Módulos usados antes</h2>
+      <ul class="devs" id="knownList"></ul>
+    </div>
+
+    <div class="card">
+      <h2>¿Cuál es mi módulo?</h2>
+      <p class="hint">El HM-10 sale como <b>HMSoft</b>, <b>BT05</b>, <b>MLT-BT05</b>, <b>DSD TECH</b>, <b>JDY-08</b> o <b>CC41-A</b>. "Solo HM-10" deja en la lista solo esos. Si no aparece: revisa que tenga corriente (LED parpadeando) y que no esté conectado a otro celular. Los HC-05 y HC-06 son Bluetooth clásico: el iPhone no los puede usar.</p>
+    </div>
+  </section>
+
+  <!-- ===================== REGISTRO (v8) ===================== -->
+  <section id="tab-reg" hidden>
+    <div class="card">
+      <h2>Registro para el controlador</h2>
+      <div class="row">
+        <div>IMU<br><b id="regImu">—</b></div>
+        <div>Muestras<br><b id="regN">0</b></div>
+        <div>Eventos<br><b id="regEv">0</b></div>
+      </div>
+      <div class="row btns">
+        <button id="btnRegStart" class="primary">● Grabar registro</button>
+        <button id="btnRegStop">■ Detener</button>
+      </div>
+      <div class="row btns">
+        <button id="btnRegCsv">Excel (CSV)</button>
+        <button id="btnRegTxt">Texto</button>
+      </div>
+      <div class="row btns">
+        <button id="btnRegCopy">Copiar todo</button>
+        <button id="btnRegClear">Borrar registro</button>
+      </div>
+      <p class="hint">Mientras graba, el carro manda 5 datos por segundo en movimiento (1 por segundo parado): rumbo, error, giro, corrección, PWM, encoders, velocidades y el estado del IMU. Los avisos (IMU perdido o recuperado, huecos sin dato, cada giro y cortes del Bluetooth) quedan como renglones de "evento". Sigue grabando aunque cambies de pestaña; si se corta el Bluetooth, al reconectar sigue solo.</p>
+    </div>
+    <div class="card">
+      <h2>🧪 Plan de pruebas para el controlador</h2>
+      <p class="hint">Escoge la prueba, deja ~3 m libres enfrente y toca ▶. La app hace todo sola: avanza 8 s, espera, baja los datos (~1 min, no muevas el carro) y guarda el archivo con su nombre. Al final toca "Mandar todas".</p>
+      <div id="planList" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0"></div>
+      <p id="planDesc" style="margin:6px 0;font-weight:600"></p>
+      <div class="row btns">
+        <button id="btnPlanGo" class="primary">▶ Hacer prueba</button>
+      </div>
+      <div class="row btns">
+        <button id="btnPlanShare">📦 Mandar todas</button>
+        <button id="btnPlanOne">💾 Solo esta</button>
+        <button id="btnPlanDel">🗑 Borrar esta</button>
+      </div>
+      <p class="hint" id="planInfo"></p>
+    </div>
+    <div class="card">
+      <h2>Datos rápidos (100 por segundo)</h2>
+      <p class="hint">El carro guarda en su memoria los últimos 25 s en movimiento, 100 veces por segundo: rumbo, error, giro, corrección, señal de prueba, PWM y velocidades. Eso es lo que sirve para diseñar el controlador.</p>
+      <div class="row btns">
+        <button id="btnIdt">🧪 Prueba de identificación (8 s)</button>
+      </div>
+      <div class="row btns">
+        <select id="fastSecs"><option value="5">últimos 5 s</option><option value="10" selected>últimos 10 s</option><option value="25">últimos 25 s</option></select>
+        <button id="btnDump" class="primary">⬇ Bajar datos del carro</button>
+      </div>
+      <div class="row btns">
+        <button id="btnFastSave" disabled>💾 Guardar CSV (100 Hz)</button>
+      </div>
+      <p class="hint" id="fastInfo">La prueba avanza 8 s en línea recta metiéndole una señal de prueba al control: deja ~3 m libres enfrente. Bajar 10 s tarda ~1 minuto (el Bluetooth es lento); no muevas el carro mientras baja.</p>
+    </div>
+    <div class="card">
+      <h2>Resumen</h2>
+      <pre id="regSum" style="white-space:pre-wrap;margin:0;font-size:13px"></pre>
+    </div>
+    <textarea id="regText" hidden readonly style="width:100%;height:160px;margin-top:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;font-size:11px"></textarea>
+  </section>
+
+  <details class="card">
+    <summary>Mensajes con el carro (para revisar)</summary>
+    <pre id="log"></pre>
+  </details>
+</main>
+<div id="toast"></div>
+
+<script>
+const MOVIL = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);   // v19: en la compu los CSV se descargan directo a Descargas
+
+"use strict";
+/* ====================================================================
+   Carro MR2006B - app web para Bluefy (Web Bluetooth) con un HM-10.
+   El HM-10 tiene el servicio FFE0 y la caracteristica FFE1: lo que se escribe
+   ahi sale por su TX hacia el STM32, y lo que el STM32 manda llega como notificacion.
+   Protocolo (ver car.c):  app -> carro  <F5> <B5> <L5> <R5> <S> <K> <?> <P,F,5,12345>
+                           v15: <ANG,900> = cada L/R gira 90.0 grados;  <P,L,5,900> = repetir un giro de 90.0 grados
+                           carro -> app  H,  T,izq,der  E,dir,vel,izq,der,ms  D,dir,izq,der,ms  X,motivo,..  W,motivo
+   ==================================================================== */
+
+const SERVICE = "0000ffe0-0000-1000-8000-00805f9b34fb";   // HM-10: servicio FFE0 y caracteristica FFE1, escritos completos
+const CHARACT = "0000ffe1-0000-1000-8000-00805f9b34fb";
+const HM_FILTERS = [{ services: [SERVICE] }, { namePrefix: "HM" }, { namePrefix: "BT" }, { namePrefix: "DSD" },
+                    { namePrefix: "MLT" }, { namePrefix: "JDY" }, { namePrefix: "CC41" }];
+const MM_PER_COUNT = Math.PI * 65 / (11 * 4 * 90);   // 0.0516 mm por cuenta
+const MIN_COUNTS = 20;                                 // movimientos mas cortos no se guardan (toques)
+const NAMES = { F: "Adelante", B: "Atrás", L: "Gira izquierda", R: "Gira derecha", W: "Waypoint" };
+const ARROWS = { F: "▲", B: "▼", L: "◀", R: "▶", W: "📍" };
+const WP_MS = 10000;                                   // v9: parada en cada waypoint (lo pide el reto: 10 s)
+const GPS_OK_M = 5;                                    // v11: el NEO-6M falla ~2-5 m: "llegó" si queda a menos de esto
+let gps = null;                                        // ultimo dato del GPS { lat, lon, fix, sats, hdop, age, t }
+function gpsSnap() { return (gps && gps.fix && Date.now() - gps.t < 3000) ? { lat: gps.lat, lon: gps.lon, h: gps.hdop } : null; }
+function gpsDist(a, b) { const k = Math.PI / 180, x = (b.lon - a.lon) * k * Math.cos((a.lat + b.lat) / 2 * k), y = (b.lat - a.lat) * k; return Math.hypot(x, y) * 6371000; }
+function gpsCheck(g) {                                 // compara la posicion actual con la grabada
+  const now = gpsSnap();
+  if (!g) return { ok: null, txt: "GPS: ese punto se grabó sin GPS" };
+  if (!now) return { ok: null, txt: "GPS: sin señal ahora" };
+  const d = gpsDist(g, now);
+  return { ok: d <= GPS_OK_M, d, txt: d <= GPS_OK_M ? `GPS ✓ llegó: a ${d.toFixed(1)} m del punto grabado` : `GPS ⚠ a ${d.toFixed(1)} m del punto grabado` };
+}
+function gpsShow() {
+  const el = $("gpsTxt"); if (!el) return;
+  if (!gps) { el.textContent = connected ? "esperando datos…" : "sin datos del carro"; el.style.color = ""; return; }
+  if (gps.age > 5000) { el.textContent = "no llegan datos del GPS (revisa TX del GPS → PD2)"; el.style.color = "var(--stop)"; return; }
+  if (!gps.fix) { el.textContent = `buscando satélites… (${gps.sats} sat)`; el.style.color = "var(--warn)"; return; }
+  el.innerHTML = `<b>${gps.lat.toFixed(6)}, ${gps.lon.toFixed(6)}</b><br>${gps.sats} sat · ±${Math.max(2.5, gps.hdop * 2.5).toFixed(1)} m`;
+  el.style.color = "";
+}
+const wpNum = (steps, i) => steps.slice(0, i + 1).filter((x) => x.d === "W").length;
+
+const $ = (id) => document.getElementById(id);
+const mm = (c) => (c * MM_PER_COUNT).toFixed(1);
+const avg = (s) => {                                   // v12: igual que el carro: si un encoder casi no cuenta, usa solo el otro
+  const l = Math.abs(s.l || 0), r = Math.abs(s.r || 0);
+  if (l < 0.2 * r) return Math.round(r);
+  if (r < 0.2 * l) return Math.round(l);
+  return Math.round((l + r) / 2);
+};
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const errText = (e) => { const t = e && (e.message || e.name); return t ? String(t) : (e != null && String(e) !== "undefined" && String(e) !== "[object Object]" ? String(e) : "Bluefy no dio detalles"); };
+const isCancel = (e) => !!e && (e.name === "NotFoundError" || /cancel/i.test(errText(e)));
+const devName = (n) => (n && n !== "undefined" && n !== "null" ? String(n) : "(sin nombre)");
+const errRaw = (e) => { let j = ""; try { j = JSON.stringify(e); } catch (x) {} return typeof e + " | " + (e && e.name ? e.name + " | " : "") + (e && e.message ? e.message + " | " : "") + (j || String(e)); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function step(what, fn) {                      // marca en que paso fallo la conexion
+  try { return await fn(); }
+  catch (e) { log("✖ " + what + ": " + errRaw(e)); const err = new Error(what + ": " + errText(e)); err.name = e && e.name ? e.name : "Error"; throw err; }
+}
+
+let link = null;            // { send(text), close() }
+let connected = false, carOk = false;
+let speed = load("carro_vel", 5);
+let turnAng = load("carro_giro", 90);     // v15: grados de cada giro L/R (los decides tu)
+let lastTurnAng = turnAng;
+let route = load("carro_ruta_actual", []);
+let saved = load("carro_rutas", {});
+let moving = null;          // direccion que se mando (UI)
+let replay = null;          // { steps, i, res, timer, name }
+let curMove = null;         // movimiento manual en curso { d, v, t0, gotE }
+let pend = null;            // movimiento que termino y espera su E del carro { d, v, ms, timer }
+let keepTimer = null, helloTimer = null;
+let userClose = false, reconnecting = false, nDisc = 0;   // reconexion automatica (v6)
+let lastRun = null;         // resultado de la ultima repeticion (para mostrarlo al terminar)
+
+/* ----------------------------- registro y avisos ----------------------------- */
+function log(t) {
+  const el = $("log");
+  const now = new Date();
+  const ts = now.toLocaleTimeString("es-MX", { hour12: false }) + "." + String(now.getMilliseconds()).padStart(3, "0");
+  el.textContent = (ts + "  " + t + "\n" + el.textContent).slice(0, 6000);
+}
+let toastTimer = null;
+function toast(t, kind) {
+  const el = $("toast");
+  el.textContent = t;
+  el.className = "show" + (kind ? " " + kind : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.className = ""), kind === "warn" ? 4500 : 2200);
+}
+
+/* ----------------------------- conexion Bluetooth ----------------------------- */
+let device = null, charac = null, rxBuf = "", writeChain = Promise.resolve(), pendingWrites = 0;
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+async function writeChunk(bytes) {
+  const p = charac.properties || {};
+  if (p.writeWithoutResponse && charac.writeValueWithoutResponse) return charac.writeValueWithoutResponse(bytes);
+  if (p.write && charac.writeValueWithResponse) return charac.writeValueWithResponse(bytes);
+  return charac.writeValue(bytes);
+}
+
+const bleLink = {
+  send(text) {
+    if (!charac) return Promise.resolve();
+    const data = enc.encode(text);
+    pendingWrites++;
+    writeChain = writeChain.then(async () => {
+      for (let i = 0; i < data.length; i += 20) await writeChunk(data.slice(i, i + 20));   // el HM-10 acepta 20 bytes por paquete
+    }).catch((e) => log("✖ no se pudo escribir: " + errText(e)))
+      .finally(() => pendingWrites--);
+    return writeChain;
+  },
+  close() { try { device && device.gatt.connected && device.gatt.disconnect(); } catch (e) {} },
+};
+
+function onNotify(ev) {
+  rxBuf += dec.decode(ev.target.value);
+  let k;
+  while ((k = rxBuf.indexOf("\n")) >= 0) {
+    const line = rxBuf.slice(0, k).replace(/\r/g, "").trim();
+    rxBuf = rxBuf.slice(k + 1);
+    if (line) onLine(line);
+  }
+  if (rxBuf.length > 300) rxBuf = "";
+}
+
+/* Abre la lista de Bluefy. Si Bluefy rechaza la busqueda al instante (sin mostrar la lista), prueba la otra forma. */
+async function pickDevice(onlyHm) {
+  const byName = { filters: HM_FILTERS, optionalServices: [SERVICE] };
+  const all = { acceptAllDevices: true, optionalServices: [SERVICE] };
+  const tries = onlyHm ? [byName, all] : [all, byName];
+  let last = null;
+  for (const opts of tries) {
+    const t0 = Date.now();
+    try { return await navigator.bluetooth.requestDevice(opts); }
+    catch (e) {
+      last = e;
+      const ms = Date.now() - t0;
+      log("✖ buscar " + (opts === all ? "(todos)" : "(solo HM-10)") + " falló a los " + ms + " ms: " + errRaw(e));
+      if (isCancel(e) || ms > 1500) { const err = new Error("al buscar: " + errText(e)); err.name = e && e.name ? e.name : "Error"; err.listShown = ms > 1500; throw err; }
+    }
+  }
+  const err = new Error("al buscar: " + errText(last));
+  err.name = last && last.name ? last.name : "Error";
+  throw err;
+}
+
+/* mode "all" o "hm10": abre la lista de Bluefy. Sin mode: reconecta al ultimo modulo (o abre la lista) */
+async function connectBle(mode) {
+  if (!navigator.bluetooth) {
+    toast("Este navegador no tiene Bluetooth web. Abre esta página en la app Bluefy.", "warn");
+    return;
+  }
+  try {
+    const d = (mode || !device) ? await pickDevice(mode !== "all") : device;
+    await openDevice(d);
+  } catch (e) { connectError(e); }
+}
+
+function connectTo(d) { openDevice(d).catch(connectError); }
+
+function connectError(e) {
+  const t = errText(e);
+  log("✖ " + t);
+  if (isCancel(e)) { setStatus(); return; }
+  btLastErr = t;
+  if (/FFE0/.test(t)) { device = null; toast("Ese dispositivo no es un HM-10: no tiene el servicio FFE0. Elige otro.", "warn"); }
+  else if (/^al buscar/.test(t) && e.listShown) toast("No elegiste ningún módulo (" + t + "). Si no salía tu HM-10 en la lista, revisa que tenga corriente y que no esté conectado a otro celular.", "warn");
+  else if (/^al buscar/.test(t)) toast("Bluefy no abrió la lista (" + t + "). Revisa en Ajustes del iPhone → Bluefy que tenga permiso de Bluetooth y que el Bluetooth esté prendido.", "warn");
+  else toast("Se encontró el módulo pero no se conectó (" + t + "). Acerca el celular y vuelve a intentar.", "warn");
+  charac = null;
+  setStatus();
+}
+
+async function openDevice(d) {
+  if (connected && device === d && !demo) return;    // ya esta conectado a ese
+  if (connected) {                                   // primero suelta el que estaba (y para el carro)
+    send("<S>", true);
+    await Promise.race([writeChain, new Promise((r) => setTimeout(r, 300))]);
+    if (demo) demo.close();
+    else if (device && device !== d) { try { device.gatt.disconnect(); } catch (e) {} }
+    dropLink();
+  }
+  if (device && device !== d) device.removeEventListener("gattserverdisconnected", onDisconnected);
+  if (device !== d) d.addEventListener("gattserverdisconnected", onDisconnected);
+  device = d;
+  setStatus("Conectando…", "mid");
+  let server;
+  try { server = await d.gatt.connect(); }
+  catch (e) { log("✖ conectar (1er intento): " + errRaw(e)); await wait(700); server = await step("al conectar", () => d.gatt.connect()); }
+  let svc;
+  try { svc = await server.getPrimaryService(SERVICE); }
+  catch (e) { log("✖ servicio FFE0: " + errRaw(e)); try { d.gatt.disconnect(); } catch (x) {} throw new Error("no tiene el servicio FFE0 (" + errText(e) + ")"); }
+  charac = await step("al pedir FFE1", () => svc.getCharacteristic(CHARACT));
+  charac.addEventListener("characteristicvaluechanged", onNotify);
+  await step("al activar avisos", () => charac.startNotifications());
+  link = bleLink;
+  btInfo = { name: devName(d.name), id: d.id, props: charac.properties, ping: null };
+  remember(d);
+  btLastErr = "";
+  onConnected(btInfo.name);
+  renderKnown();
+}
+
+function onConnected(name) {
+  connected = true; carOk = false; rxBuf = "";
+  log("✔ conectado a " + name);
+  setStatus();
+  pingT0 = performance.now();
+  send("<?>");
+  setTimeout(() => connected && send(angFrame(turnAng), true), 200);   // v15: grados del giro
+  if (regOn) { regEvent("", "BLE_CONECTADO", name); setTimeout(() => connected && send("<Q1>", true), 300); }
+  clearInterval(keepTimer);
+  keepTimer = setInterval(() => { if (connected && pendingWrites < 2) send("<K>", true); }, 500);   // "sigo aqui"
+  clearTimeout(helloTimer);
+  helloTimer = setTimeout(() => {
+    if (connected && !carOk) toast("El Bluetooth conectó pero el carro no contesta: revisa TX/RX del HC-05 (y que esté a 9600) y que el Nucleo tenga el firmware nuevo.", "warn");
+  }, 3000);
+}
+
+function dropLink() {
+  connected = false; carOk = false; charac = null; link = null; gps = null; setTimeout(gpsShow, 0);
+  clearInterval(keepTimer);
+}
+
+function onDisconnected(ev) {
+  if (ev && ev.target && ev.target !== device) return;   // aviso tardio de un modulo anterior
+  if (!connected && !link) { setStatus(); return; }
+  const wasMoving = curMove ? ((performance.now() - curMove.t0) / 1000).toFixed(1) + " s después de mandar " + curMove.d : (replay ? "repitiendo ruta" : "parado");
+  dropLink();
+  nDisc++;
+  if (regOn) regEvent("", "BLE_DESCONECTADO", wasMoving);
+  log("✖ desconectado #" + nDisc + " (" + wasMoving + ")" + (userClose ? " por el botón" : ""));
+  if (replay) {                                        // v7: la ruta se pausa y sigue al reconectar
+    clearTimeout(replay.timer); clearInterval(replay.tick); replay.wpLeft = null; replay.paused = true;
+    autoStatus(`Pausada en el paso ${replay.i + 1}: se cortó el Bluetooth, reconectando…`);
+  }
+  setMoving(null);
+  setStatus();
+  const auto = ev && !userClose && device && !reconnecting;
+  userClose = false;
+  if (auto) autoReconnect(); else toast("Se desconectó el carro", "warn");
+}
+
+/* v6: si el Bluetooth se cae solo, vuelve a conectar al mismo HM-10 (el carro ya se paro solo) */
+async function autoReconnect() {
+  reconnecting = true;
+  const pausas = [400, 1000, 1500, 2500, 3000, 3000];
+  for (let i = 0; i < pausas.length; i++) {
+    await wait(pausas[i]);
+    if (connected || userClose || !device) break;
+    setStatus("Reconectando… " + (i + 1) + "/" + pausas.length, "mid");
+    try {
+      await openDevice(device);
+      log("✔ reconectado solo (intento " + (i + 1) + ")");
+      if (replay && replay.paused) { await wait(800); resumeReplay(); }
+      toast("Se cortó el Bluetooth y se reconectó solo ✓");
+      break;
+    } catch (e) { log("✖ reintento " + (i + 1) + ": " + errText(e)); charac = null; }
+  }
+  reconnecting = false;
+  if (!connected && offDump) offDumpEnd("Se perdió la conexión", false);   // v20
+  if (!connected && replay) endReplay("Se perdió la conexión en el paso " + (replay.i + 1) + " y no se pudo reconectar.");
+  if (!connected) { setStatus(); if (!userClose) toast("Se desconectó el carro y no se pudo reconectar. Pícale a Reconectar.", "warn"); }
+  userClose = false;
+}
+
+function send(text, quiet) {
+  if (!link || !connected) { if (!quiet) toast("Primero conecta el carro", "warn"); return false; }
+  if (!quiet) log("→ " + text);
+  link.send(text);
+  return true;
+}
+
+function setStatus(text, kind) {
+  const el = $("status");
+  if (text) { el.textContent = text; el.className = "pill " + (kind || ""); return; }
+  if (!connected) { el.textContent = "Desconectado"; el.className = "pill"; }
+  else if (!carOk) { el.textContent = "Bluetooth OK · esperando carro"; el.className = "pill mid"; }
+  else { el.textContent = "Conectado ✓"; el.className = "pill on"; }
+  $("btnConnect").textContent = connected ? "Desconectar" : (device ? "Reconectar" : "Conectar carro");
+  $("btnDemo").hidden = connected;
+  renderBt();
+}
+
+/* ----------------------------- mensajes del carro ----------------------------- */
+function onLine(line) {
+  if (offDump && offDump.on) { offDumpLine(line); return; }   // v20: llegando el registro guardado en la STM
+  const p = line.split(",");
+  if (p[0] !== "T" && p[0] !== "Q" && p[0] !== "G" && !(p[0] === "Z" && fast && fast.on)) log("← " + line);
+  switch (p[0]) {
+    case "Q":                                              // v8: telemetria completa
+      imuLive(+p[14], +p[15]);
+      if (regOn) regData(p);
+      break;
+    case "I":                                              // v8: eventos del carro
+      if (offEvent(p)) break;                              // v20
+      regCarEvent(p);
+      planEvent(p);
+      if (replay && !replay.paused && replay.toFn && /^(OBSTACULO|DESVIO_FIN)$/.test(p[1])) {   // v10: el desvio tarda: no cortar el paso
+        clearTimeout(replay.timer); replay.timer = setTimeout(replay.toFn, 60000);
+      }
+      break;
+    case "G":                                              // v11: G,lat*1e6,lon*1e6,fix,sats,hdop*10,ms_sin_datos
+      gps = { lat: +p[1] / 1e6, lon: +p[2] / 1e6, fix: +p[3], sats: +p[4], hdop: +p[5] / 10, age: +p[6], t: Date.now() };
+      gpsShow();
+      break;
+    case "H":
+      if (pingT0) { btInfo.ping = Math.round(performance.now() - pingT0); pingT0 = 0; }
+      carOk = true; setStatus();
+      break;
+    case "T":
+      $("liveL").textContent = mm(+p[1]);
+      $("liveR").textContent = mm(+p[2]);
+      if (replay && !replay.paused) {                       // avance del paso actual (v7)
+        const pg = avg({ l: +p[1], r: +p[2] });
+        if (replay.toFn && pg > (replay.prog || 0)) { clearTimeout(replay.timer); replay.timer = setTimeout(replay.toFn, 10000); }   // v12: sin limite mientras avance
+        replay.prog = pg;
+      }
+      break;
+    case "E": {                                            // termino un movimiento manual
+      if (pend) { clearTimeout(pend.timer); pend = null; }           // llego el dato real: no se guarda por tiempo
+      if (curMove && curMove.d === p[1]) curMove.gotE = true;      // (L/R: el carro termina el giro solo)
+      const st = { d: p[1], v: +p[2], l: +p[3], r: +p[4], ms: +p[5] };
+      if (!NAMES[st.d] || isNaN(st.l) || isNaN(st.r)) break;
+      if ((st.d === "F" || st.d === "B") && avg(st) >= MIN_COUNTS && (Math.abs(st.l) < 0.2 * Math.abs(st.r) || Math.abs(st.r) < 0.2 * Math.abs(st.l)))
+        toast(`⚠ El encoder ${Math.abs(st.l) < Math.abs(st.r) ? "izquierdo" : "derecho"} casi no contó: revisa sus cables`, "warn");
+      $("liveL").textContent = mm(st.l);
+      $("liveR").textContent = mm(st.r);
+      const esGiro = (st.d === "L" || st.d === "R");
+      if (esGiro) st.a = lastTurnAng;                      // v15: el giro se guarda con sus grados
+      if ($("rec").checked && (avg(st) >= MIN_COUNTS || esGiro) && !replay) {
+        st.g = gpsSnap();                                  // v11: donde quedo el carro al terminar el paso
+        route.push(st);
+        store("carro_ruta_actual", route);
+        renderSteps();
+        toast(esGiro ? `Guardado ${route.length}: ${NAMES[st.d]} ${fmtAng(st.a)}°` : `Guardado ${route.length}: ${NAMES[st.d]} ${mm(avg(st))} mm`);
+      }
+      if (wpPending) addWaypoint();                        // v9: el waypoint va despues del movimiento que termino
+      break;
+    }
+    case "D":
+      if (replay && !replay.paused) replayStepDone(+p[2], +p[3]);
+      break;
+    case "Z":                                              // v16: captura a 100 Hz
+      fastLine(p);
+      break;
+    case "X":
+      planEvent(p);
+      if (replay) replayX(p[1]);
+      else if (!/^(S|cambio)$/.test(p[1])) toast("El carro rechazó el paso: " + p[1], "warn");
+      break;
+    case "W":
+      setMoving(null);
+      toast("⚠ " + p[1], "warn");
+      break;
+  }
+}
+
+/* v16: datos rapidos (100 Hz) para el controlador */
+const FAST_COLS = ["t_carro_ms", "rumbo_deg", "error_rumbo_deg", "giro_dps", "u_correccion", "senal_prueba", "pwm_izq", "pwm_der", "vel_izq_mms", "vel_der_mms", "cmd"];
+let fast = null;            // { on, n, rows, info }
+let fastCsv = null;
+function fastLine(p) {
+  if (p[1] === "INICIO") {
+    fast = { on: true, n: +p[2], rows: [], info: `KP=${p[3]} KI=${p[4]} KD=${p[5]} TF=${(+p[6] / 1000).toFixed(3)}` };
+    if (planRun && planRun.ph === "baja") planRun.lastZ = Date.now();
+    $("fastInfo").textContent = `Bajando ${fast.n} muestras… 0 %`;
+    return;
+  }
+  if (!fast || !fast.on) return;
+  if (p[1] === "FIN") {
+    fast.on = false;
+    const head = `# carro MR2006B · datos a 100 Hz · ${new Date().toLocaleString()} · ${fast.info}\n`;
+    fastCsv = { name: "datos100hz_" + stamp() + ".csv", text: head + FAST_COLS.join(",") + "\n" + fast.rows.join("\n") + "\n", type: "text/csv" };
+    $("btnFastSave").disabled = false;
+    if (planFastDone(fastCsv)) return;
+    $("fastInfo").textContent = `Listo: ${fast.rows.length} de ${fast.n} muestras. Toca "Guardar CSV" y mándamelo.`;
+    toast(`Datos a 100 Hz listos (${fast.rows.length} muestras)`);
+    return;
+  }
+  if (p.length < 12) return;
+  planFastRow(fast.rows.length + 1, fast.n);
+  fast.rows.push([p[1], (+p[2] / 100).toFixed(2), (+p[3] / 100).toFixed(2), (+p[4] / 10).toFixed(1), p[5], p[6], p[7], p[8], p[9], p[10], p[11]].join(","));
+  if (fast.rows.length % 50 === 0) $("fastInfo").textContent = `Bajando ${fast.n} muestras… ${Math.round(100 * fast.rows.length / fast.n)} %`;
+}
+function stamp() { const d = new Date(), z = (x) => String(x).padStart(2, "0"); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; }
+$("btnDump").onclick = () => {
+  if (!connected) { toast("Conecta el carro primero", "warn"); return; }
+  if (fast && fast.on) { send("<DUMP>"); fast.on = false; $("fastInfo").textContent = "Cancelado"; return; }
+  send(`<DUMP,${$("fastSecs").value}>`);
+};
+$("btnIdt").onclick = () => {
+  if (!connected) { toast("Conecta el carro primero", "warn"); return; }
+  twoTap($("btnIdt"), () => { send("<IDT>"); toast("🧪 Prueba: 8 s adelante. STOP la cancela"); }, "¿3 m libres enfrente? toca otra vez");
+};
+$("btnFastSave").onclick = async () => {
+  if (!fastCsv) return;
+  const f = fastCsv;
+  try {
+    const file = new File([f.text], f.name, { type: f.type });
+    if (MOVIL && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: f.name }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try {
+    const url = URL.createObjectURL(new Blob([f.text], { type: f.type }));
+    const a = document.createElement("a");
+    a.href = url; a.download = f.name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
+  } catch (e) { regShowText(f.text); }
+};
+
+
+/* v17: plan de pruebas (3 velocidades x 3 + otro piso + bateria gastada) */
+const PLAN = [
+  { id: "1a", v: 3, d: "Velocidad baja (3) · batería cargada · piso de la ruta" },
+  { id: "1b", v: 3, d: "Velocidad baja (3) · batería cargada · piso de la ruta" },
+  { id: "1c", v: 3, d: "Velocidad baja (3) · batería cargada · piso de la ruta" },
+  { id: "2a", v: 5, d: "Velocidad media (5) · batería cargada · piso de la ruta" },
+  { id: "2b", v: 5, d: "Velocidad media (5) · batería cargada · piso de la ruta" },
+  { id: "2c", v: 5, d: "Velocidad media (5) · batería cargada · piso de la ruta" },
+  { id: "3a", v: 8, d: "Velocidad alta (8) · batería cargada · piso de la ruta" },
+  { id: "3b", v: 8, d: "Velocidad alta (8) · batería cargada · piso de la ruta" },
+  { id: "3c", v: 8, d: "Velocidad alta (8) · batería cargada · piso de la ruta" },
+  { id: "4",  v: 5, d: "Velocidad media (5) · batería cargada · OTRO piso (liso o azulejo)" },
+  { id: "5",  v: 5, d: "Velocidad media (5) · batería GASTADA (hazla al final) · piso de la ruta" },
+];
+let planDone = load("carro_plan", {});      // id -> { name, text }
+let planSel = (PLAN.find((t) => !planDone[t.id]) || PLAN[0]).id;
+let planRun = null;                         // { t, ph: "id"|"espera"|"baja", timer }
+function planT() { return PLAN.find((t) => t.id === planSel); }
+function planRender() {
+  $("planList").innerHTML = PLAN.map((t) => `<button data-plan="${t.id}" style="padding:8px 0;${t.id === planSel ? "outline:2px solid var(--accent);" : ""}${planDone[t.id] ? "background:#1d5e3a;" : ""}">${planDone[t.id] ? "✓ " : ""}${t.id}</button>`).join("");
+  document.querySelectorAll("[data-plan]").forEach((b) => b.onclick = () => { if (planRun) return; planSel = b.dataset.plan; planRender(); });
+  const t = planT(), n = Object.keys(planDone).length;
+  $("planDesc").textContent = `Prueba ${t.id}: ${t.d}`;
+  if (!planRun) $("planInfo").textContent = `${n} de ${PLAN.length} guardadas.` + (planDone[t.id] ? " Esta ya está hecha: si la repites se reemplaza." : "");
+  $("btnPlanGo").textContent = planRun ? "■ Cancelar" : `▶ Hacer prueba ${t.id}`;
+  $("btnPlanOne").disabled = !planDone[t.id];
+  $("btnPlanDel").disabled = !planDone[t.id];
+  $("btnPlanShare").disabled = n === 0;
+}
+function planEnd(msg, warn) {
+  if (planRun) { clearTimeout(planRun.timer); clearTimeout(planRun.tick); }
+  planRun = null; planRender(); if (msg) { $("planInfo").textContent = msg; toast(msg, warn ? "warn" : undefined); }
+}
+function planTick() {                       // v18: cuenta regresiva visible mientras avanza
+  if (!planRun || planRun.ph !== "id") return;
+  const left = Math.max(0, 8 - Math.floor((Date.now() - planRun.t0) / 1000));
+  $("planInfo").textContent = `Prueba ${planRun.t.id}: avanzando a velocidad ${planRun.t.v}… ${left} s` + (planRun.ok ? "" : " (esperando respuesta del carro)");
+  planRun.tick = setTimeout(planTick, 500);
+}
+function planDump() {                       // baja los datos (sin depender de que llegue I,ID_FIN)
+  if (!planRun || planRun.ph === "baja") return;
+  clearTimeout(planRun.timer); clearTimeout(planRun.tick);
+  planRun.ph = "baja"; planRun.lastZ = Date.now();
+  $("planInfo").textContent = `Prueba ${planRun.t.id}: bajando datos… 0 % (no muevas el carro, ~1 min)`;
+  send("<DUMP,10>");
+  const wd = () => {
+    if (!planRun || planRun.ph !== "baja") return;
+    if (Date.now() - planRun.lastZ > 20000) { send("<DUMP>"); planEnd("No llegaron los datos por Bluetooth. Repite la prueba", true); return; }
+    planRun.timer = setTimeout(wd, 1000);
+  };
+  planRun.timer = setTimeout(wd, 1000);
+}
+$("btnPlanGo").onclick = () => {
+  if (planRun) { send("<S>"); if (fast && fast.on) { send("<DUMP>"); fast.on = false; } planEnd("Prueba cancelada", true); return; }
+  if (!connected) { toast("Conecta el carro primero", "warn"); return; }
+  const t = planT();
+  twoTap($("btnPlanGo"), () => {
+    planRun = { t, ph: "id", t0: Date.now(), ok: false };
+    send(`<IDT,${t.v}>`);
+    planRender(); planTick();
+    planRun.timer = setTimeout(() => {      // 4 s sin respuesta: reintenta una vez
+      if (planRun && !planRun.ok) { send(`<IDT,${t.v}>`); planRun.t0 = Date.now(); planRun.timer = setTimeout(() => { if (planRun && !planRun.ok) planEnd("El carro no arrancó la prueba: revisa que esté parado y con el IMU listo (círculo verde)", true); }, 4000); }
+    }, 4000);
+  }, "¿3 m libres enfrente? toca otra vez");
+};
+function planEvent(p) {                     // eventos I,... y X,...
+  if (!planRun) return;
+  if (p[0] === "X" && planRun.ph === "id") { planEnd("El carro rechazó la prueba: " + (p[1] || ""), true); return; }
+  if (p[1] === "ID_INICIO" && planRun.ph === "id") {
+    planRun.ok = true; planRun.t0 = Date.now(); clearTimeout(planRun.timer);
+    planRun.timer = setTimeout(() => planDump(), 11000);   // por si no llega ID_FIN
+  }
+  if (p[1] === "ID_FIN" && planRun.ph === "id") {
+    clearTimeout(planRun.timer); clearTimeout(planRun.tick); planRun.ph = "espera";
+    $("planInfo").textContent = `Prueba ${planRun.t.id}: terminó. Bajando datos en 2 s… no muevas el carro`;
+    planRun.timer = setTimeout(() => { planRun.ph = "id2"; planDump(); }, 2000);
+  }
+  if (p[1] === "DUMP_VACIO" && planRun.ph === "baja") planEnd("El carro no tenía datos guardados: repite la prueba", true);
+}
+function planFastRow(n, tot) {
+  if (!planRun || planRun.ph !== "baja") return;
+  planRun.lastZ = Date.now();
+  if (n % 25 === 0 || n === 1) $("planInfo").textContent = `Prueba ${planRun.t.id}: bajando datos… ${tot ? Math.round(100 * n / tot) : 0} % (no muevas el carro)`;
+}
+function planFastDone(csv) {                // llamado al terminar de bajar (Z,FIN)
+  if (!planRun || planRun.ph !== "baja") return false;
+  const t = planRun.t;
+  const name = `prueba_${t.id}_vel${t.v}_` + csv.name;
+  const text = `# PRUEBA ${t.id} · velocidad ${t.v} · ${t.d}\n` + csv.text;
+  planDone[t.id] = { name, text };
+  try { store("carro_plan", planDone); } catch (e) { toast("No cupo en la memoria del cel: toca 💾 Solo esta", "warn"); }
+  const nx = PLAN.find((x) => !planDone[x.id]);
+  const msg = `✓ Prueba ${t.id} guardada (${csv.text.split("\n").length - 3} muestras).` + (nx ? ` Siguiente: ${nx.id}` : " ¡Ya están todas! Toca 📦 Mandar todas");
+  if (nx) planSel = nx.id;
+  planEnd(msg);
+  return true;
+}
+async function shareFiles(list) {
+  const files = list.map((f) => new File([f.text], f.name, { type: "text/csv" }));
+  try {
+    if (MOVIL && navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: "Pruebas del carro" }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  list.forEach((f, i) => setTimeout(() => {
+    const url = URL.createObjectURL(new Blob([f.text], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
+  }, i * 600));
+}
+$("btnPlanShare").onclick = () => shareFiles(PLAN.filter((t) => planDone[t.id]).map((t) => planDone[t.id]));
+$("btnPlanOne").onclick = () => { const f = planDone[planSel]; if (f) shareFiles([f]); };
+$("btnPlanDel").onclick = () => twoTap($("btnPlanDel"), () => { delete planDone[planSel]; store("carro_plan", planDone); planRender(); }, "¿Borrar? toca otra vez");
+planRender();
+
+/* v15: grados de giro elegidos por el usuario */
+function fmtAng(a) { a = +a || 0; return Number.isInteger(a) ? String(a) : a.toFixed(1); }
+function stepAng(s) { return (s && +s.a > 0) ? +s.a : turnAng; }
+function angFrame(a) { return `<ANG,${Math.round(a * 10)}>`; }
+function setTurnAng(v, quiet) {
+  v = Math.round((+v || 0) * 2) / 2;
+  if (!(v >= 1 && v <= 360)) { toast("El giro va de 1 a 360 grados", "warn"); $("turnAng").value = fmtAng(turnAng); return; }
+  turnAng = v; store("carro_giro", v);
+  $("turnAng").value = fmtAng(v);
+  document.querySelectorAll(".ang .chips button").forEach((b) => b.classList.toggle("on", +b.dataset.a === v));
+  if (connected) send(angFrame(v), true);
+  if (!quiet) toast(`Cada giro: ${fmtAng(v)}°`);
+}
+$("turnAng").onchange = () => setTurnAng($("turnAng").value);
+document.querySelectorAll(".ang .chips button").forEach((b) => { b.onclick = () => setTurnAng(b.dataset.a); });
+setTurnAng(turnAng, true);
+
+/* ----------------------------- manejo manual ----------------------------- */
+function setMoving(d) {
+  moving = d;
+  document.querySelectorAll(".pad .dir").forEach((b) => b.classList.toggle("active", b.dataset.d === d));
+  $("liveWhat").textContent = d ? NAMES[d] : (replay ? "Repitiendo…" : "Parado");
+}
+
+function drive(d) {
+  if (replay) { toast("Se canceló la repetición", "warn"); stopReplay(false); }
+  endMove();
+  if (d === "L" || d === "R") { lastTurnAng = turnAng; send(angFrame(turnAng), true); }   // v15: primero los grados, luego el giro
+  if (!send(`<${d}${speed}>`)) return;
+  $("liveL").textContent = "0.0"; $("liveR").textContent = "0.0";
+  setMoving(d);
+  curMove = { d, v: speed, t0: performance.now(), gotE: false };
+}
+
+function stopAll() {
+  send("<S>");
+  endMove();
+  if (replay) stopReplay(false);
+  setMoving(null);
+}
+
+/* al terminar un movimiento: espera 1.5 s la linea E del carro; si no llega, lo guarda por tiempo */
+function endMove() {
+  const m = curMove;
+  curMove = null;
+  if (!m || replay || m.gotE) return;
+  const ms = Math.round(performance.now() - m.t0);
+  if (ms < 150) return;
+  if (pend) savePend();
+  pend = { d: m.d, v: m.v, ms, timer: setTimeout(savePend, 1500) };
+}
+
+function savePend() {
+  const p = pend;
+  pend = null;
+  if (!p) return;
+  clearTimeout(p.timer);
+  if (!$("rec").checked) return;
+  const ps = { d: p.d, v: p.v, l: 0, r: 0, ms: p.ms, t: 1, g: gpsSnap() };
+  if (p.d === "L" || p.d === "R") ps.a = lastTurnAng;
+  route.push(ps);
+  store("carro_ruta_actual", route);
+  renderSteps();
+  toast(`Guardado ${route.length}: ${NAMES[p.d]} ${(p.ms / 1000).toFixed(1)} s (por tiempo)`);
+  if (wpPending) addWaypoint();
+}
+
+/* v9: WAYPOINT = STOP + guarda un punto donde, en Automatico, el carro se para 10 s */
+let wpPending = null;
+function addWaypoint() {
+  clearTimeout(wpPending); wpPending = null;
+  if (!$("rec").checked) { toast("Carro detenido. Activa \"Grabando\" para guardar waypoints", "warn"); return; }
+  if (route.length && route[route.length - 1].d === "W") { toast("Ya hay un waypoint aquí"); return; }
+  route.push({ d: "W", v: 0, l: 0, r: 0, ms: WP_MS, g: gpsSnap() });
+  store("carro_ruta_actual", route);
+  renderSteps();
+  const n = wpNum(route, route.length - 1);
+  const gw = route[route.length - 1].g;
+  log("📍 waypoint " + n + " guardado (paso " + route.length + ")" + (gw ? ` GPS ${gw.lat.toFixed(6)}, ${gw.lon.toFixed(6)}` : " sin GPS"));
+  toast(`📍 Waypoint ${n} guardado: en Automático se para aquí ${WP_MS / 1000} s`);
+}
+function waypointBtn() {
+  if (replay) { toast("En Automático los waypoints ya vienen en la ruta", "warn"); return; }
+  const moviendo = !!curMove || !!pend;
+  if (connected) send("<S>");
+  endMove();
+  setMoving(null);
+  if (!moviendo) { addWaypoint(); return; }
+  clearTimeout(wpPending);
+  wpPending = setTimeout(addWaypoint, 2000);              // si no llega la E del carro, lo guarda igual
+}
+
+function stepShort(s) { return s.d === "W" ? `parada ${(s.ms || WP_MS) / 1000} s` : s.t ? `⏱ ${(s.ms / 1000).toFixed(1)} s` : `${mm(avg(s))} mm`; }
+
+$("btnWp").addEventListener("pointerdown", (e) => { e.preventDefault(); waypointBtn(); });
+$("btnCarG").onclick = () => { if (send("<G>")) toast("El carro está grabando: maneja y luego toca Terminar"); };
+$("btnCarE").onclick = () => { if (send("<E>")) toast("Grabación terminada en el carro"); };
+$("btnCarP").onclick = () => { if (send("<P>")) toast("El carro repite su ruta (STOP para cancelar)"); };
+
+document.querySelectorAll(".pad .dir").forEach((b) =>
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); drive(b.dataset.d); }));
+$("btnStop").addEventListener("pointerdown", (e) => { e.preventDefault(); stopAll(); });
+
+const pwmPct = (v) => 45 + 5 * v;                      // v12: igual que el carro (1 = 50 %, 5 = 70 %, 9 = 90 %)
+const showSpeed = () => { $("speedVal").innerHTML = `${speed}<small>${pwmPct(speed)}%</small>`; };
+$("speed").value = speed;
+showSpeed();
+$("speed").addEventListener("input", () => {
+  speed = +$("speed").value;
+  showSpeed();
+  store("carro_vel", speed);
+});
+$("speed").addEventListener("change", () => { if (moving && connected) send(`<${moving}${speed}>`); });
+
+/* confirmar con dos toques (sin ventanas emergentes: algunos navegadores de iPhone no las muestran) */
+function twoTap(btn, fn, ask) {
+  if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; fn(); return; }
+  btn.dataset.label = btn.textContent;
+  btn.dataset.armed = "1";
+  btn.textContent = ask || "¿Seguro? toca otra vez";
+  setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; } }, 3000);
+}
+
+/* ----------------------------- ruta grabada ----------------------------- */
+function stepText(s, i, steps) {
+  if (s.d === "W") return `<span class="txt">📍 Waypoint ${wpNum(steps || route, i)}
+    <small>se para aquí ${(s.ms || WP_MS) / 1000} s en Automático${s.g ? " · 🛰 con GPS" : ""}</small></span>`;
+  if (s.d === "L" || s.d === "R") return `<span class="txt">${NAMES[s.d]} ${fmtAng(stepAng(s))}° · vel ${s.v}
+    <small>${s.a ? "" : "sin grados guardados: usa el Giro actual · "}${s.t ? "guardado por tiempo" : `izq ${mm(s.l)} mm · der ${mm(s.r)} mm`} · ${(s.ms / 1000).toFixed(1)} s</small></span>`;
+  if (s.t) return `<span class="txt">${NAMES[s.d]} · vel ${s.v}
+    <small>⏱ ${(s.ms / 1000).toFixed(1)} s · guardado por tiempo (el carro no mandó encoders)</small></span>`;
+  return `<span class="txt">${NAMES[s.d]} · vel ${s.v}
+    <small>izq ${mm(s.l)} mm · der ${mm(s.r)} mm · ${(s.ms / 1000).toFixed(1)} s · ${avg(s)} cuentas</small></span>`;
+}
+
+function summary(steps) {
+  let rect = 0, giro = 0, tms = 0, nwp = 0;
+  let ngiro = 0;
+  steps.forEach((s) => { if (s.d === "W") nwp++; else if (s.d === "L" || s.d === "R") { ngiro++; giro += stepAng(s); } else if (s.t) tms += s.ms; else rect += avg(s); });
+  if (!steps.length) return "";
+  return `${steps.length} pasos · en recta ${mm(rect)} mm · ${ngiro} giro${ngiro === 1 ? "" : "s"} (${fmtAng(giro)}° en total)` +
+    (tms ? ` · por tiempo ${(tms / 1000).toFixed(1)} s` : "") + (nwp ? ` · ${nwp} waypoint${nwp > 1 ? "s" : ""}` : "");
+}
+
+function renderSteps() {
+  const ol = $("steps");
+  ol.innerHTML = route.length ? "" : `<li class="empty">Todavía no hay movimientos. Maneja el carro y aquí aparece cada uno.</li>`;
+  route.forEach((s, i) => {
+    const li = document.createElement("li");
+    if (s.d === "W") li.className = "wp";
+    li.innerHTML = `<span class="n">${i + 1}</span><span class="ic">${ARROWS[s.d]}</span>${stepText(s, i, route)}<button class="del" title="Borrar">✕</button>`;
+    li.querySelector(".del").onclick = () => { route.splice(i, 1); store("carro_ruta_actual", route); renderSteps(); };
+    ol.appendChild(li);
+  });
+  ol.scrollTop = ol.scrollHeight;
+  $("sum").textContent = summary(route);
+  renderRouteSel();
+}
+
+$("btnUndo").onclick = () => { route.pop(); store("carro_ruta_actual", route); renderSteps(); };
+$("btnClear").onclick = () => {
+  const go = () => { route = []; store("carro_ruta_actual", route); renderSteps(); };
+  route.length ? twoTap($("btnClear"), go, "¿Borrar todo? toca otra vez") : go();
+};
+$("btnSave").onclick = () => {
+  const name = $("routeName").value.trim();
+  if (!route.length) { toast("La ruta está vacía", "warn"); return; }
+  if (!name) { toast("Ponle nombre a la ruta", "warn"); $("routeName").focus(); return; }
+  const go = () => {
+    saved[name] = route.map((s) => ({ ...s }));
+    store("carro_rutas", saved);
+    $("routeName").value = "";
+    renderSaved(); renderRouteSel(name);
+    toast(`Ruta "${name}" guardada (${route.length} pasos)`);
+  };
+  saved[name] ? twoTap($("btnSave"), go, "Ya existe: ¿reemplazar?") : go();
+};
+
+/* ----------------------------- automatico ----------------------------- */
+const CURRENT = "__actual__";
+function selectedSteps() {
+  const v = $("routeSel").value;
+  return v === CURRENT ? route : (saved[v] || []);
+}
+
+function renderRouteSel(select) {
+  const sel = $("routeSel");
+  const keep = select || sel.value || CURRENT;
+  sel.innerHTML = `<option value="${CURRENT}">Ruta grabada en Manual (${route.length} pasos)</option>` +
+    Object.keys(saved).map((n) => `<option>${n.replace(/</g, "&lt;")}</option>`).join("");
+  sel.value = [...sel.options].some((o) => o.value === keep) ? keep : CURRENT;
+  renderAutoSteps();
+}
+
+let startFrom = 0;                                     // v13: paso donde empieza la repeticion (0 = el primero)
+function playLabel() {
+  $("btnPlay").textContent = startFrom > 0 ? `▶ Repetir desde el paso ${startFrom + 1}` : "▶ Repetir ruta";
+}
+function renderAutoSteps() {
+  const run = replay || (lastRun && lastRun.key === $("routeSel").value ? lastRun : null);
+  const steps = run ? run.steps : selectedSteps();
+  if (!run && startFrom >= steps.length) startFrom = 0;
+  playLabel();
+  const ol = $("autoSteps");
+  ol.innerHTML = steps.length ? "" : `<li class="empty">Esta ruta no tiene pasos.</li>`;
+  steps.forEach((s, i) => {
+    const li = document.createElement("li");
+    let ic = ARROWS[s.d], extra = "";
+    if (run) {
+      if (i < (run.start || 0)) { li.className = "skip"; ic = "–"; }
+      else if (i < run.i) {
+        const r = run.res[i];
+        li.className = "ok"; ic = "✓";
+        extra = (r && !s.t && s.d !== "W") ? `<small>hizo izq ${mm(r.l)} · der ${mm(r.r)} mm (error ${mm(avg(r) - avg(s))} mm)</small>` : "";
+      } else if (i === run.i && run === replay) { li.className = "run"; ic = "▸"; }
+      else if (i === run.i && run.bad) { li.className = "bad"; ic = "✕"; }
+    }
+    if (s.d === "W") {
+      if (!li.className) li.className = "wp";
+      li.innerHTML = `<span class="n">${i + 1}</span><span class="ic">${ic}</span>
+      <span class="txt">📍 Waypoint ${wpNum(steps, i)}<small>${run && replay && run === replay && i === run.i && replay.wpLeft != null ? "esperando " + replay.wpLeft + " s…" : "parada de " + (s.ms || WP_MS) / 1000 + " s"}</small></span>`;
+    } else
+    li.innerHTML = `<span class="n">${i + 1}</span><span class="ic">${ic}</span>
+      <span class="txt">${NAMES[s.d]} · vel ${s.v} · ${stepShort(s)}${extra || (s.t ? "<small>por tiempo</small>" : `<small>izq ${mm(s.l)} · der ${mm(s.r)} mm</small>`)}</span>`;
+    if (!run || !replay) {                                // v13: toca un paso para empezar desde ahi
+      if (!run && i < startFrom) li.classList.add("skip");
+      if (!run && i === startFrom && startFrom > 0) li.classList.add("start");
+      li.onclick = () => {
+        if (replay) return;
+        lastRun = null;
+        startFrom = (startFrom === i) ? 0 : i;
+        autoStatus(startFrom > 0 ? `Empieza en el paso ${startFrom + 1}. Pon el carro en ese punto, viendo hacia donde iba ahí. Toca el mismo paso para quitarlo.` : "");
+        renderAutoSteps();
+      };
+    }
+    ol.appendChild(li);
+  });
+  const cur = ol.querySelector(".run");
+  if (cur) cur.scrollIntoView({ block: "nearest" });
+}
+$("routeSel").onchange = () => { lastRun = null; startFrom = 0; autoStatus(""); renderAutoSteps(); };
+
+function renderSaved() {
+  const ul = $("saved");
+  const names = Object.keys(saved);
+  ul.innerHTML = names.length ? "" : `<li class="empty">Guarda una ruta desde la pestaña Manual.</li>`;
+  names.forEach((n) => {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.className = "txt";
+    span.textContent = n;
+    const small = document.createElement("small");
+    small.textContent = summary(saved[n]);
+    span.appendChild(small);
+    const use = document.createElement("button"); use.textContent = "Usar";
+    use.onclick = () => renderRouteSel(n);
+    const edit = document.createElement("button"); edit.textContent = "A Manual";
+    edit.title = "Copiarla a la ruta de la pestaña Manual para seguir grabando o editarla";
+    edit.onclick = () => {
+      const go = () => { route = saved[n].map((s) => ({ ...s })); store("carro_ruta_actual", route); renderSteps(); toast(`"${n}" copiada a Manual`); };
+      route.length ? twoTap(edit, go, "¿Reemplazar?") : go();
+    };
+    const del = document.createElement("button"); del.textContent = "Borrar"; del.className = "x";
+    del.onclick = () => twoTap(del, () => { delete saved[n]; store("carro_rutas", saved); renderSaved(); renderRouteSel(); }, "¿Borrar?");
+    li.append(span, use, edit, del);
+    ul.appendChild(li);
+  });
+}
+
+function autoStatus(t) { $("autoStatus").textContent = t; }
+
+function playRoute() {
+  if (!connected) { toast("Primero conecta el carro", "warn"); return; }
+  if (replay) return;
+  const steps = selectedSteps().map((s) => ({ ...s }));
+  if (!steps.length) { toast("La ruta no tiene pasos", "warn"); return; }
+  const st0 = (startFrom > 0 && startFrom < steps.length) ? startFrom : 0;
+  replay = { key: $("routeSel").value, steps, i: st0, start: st0, res: [], timer: null };
+  lastRun = null;
+  startFrom = 0;
+  setMoving(null);
+  $("btnPlay").disabled = true;
+  if (st0) { log(`▶ empieza desde el paso ${st0 + 1} de ${steps.length}`); regEvent("", "RUTA_DESDE_PASO", "paso " + (st0 + 1) + " de " + steps.length); }
+  autoStatus(st0 ? `Repitiendo desde el paso ${st0 + 1}…` : "Repitiendo…");
+  sendStep();
+}
+
+function sendStep() {
+  if (!replay) return;
+  const { steps, i } = replay;
+  if (i >= steps.length) {
+    const last = [...steps].reverse().find((x) => x.g);    // v11: compara con el ultimo punto grabado con GPS
+    const gc = last ? gpsCheck(last.g) : { ok: null, txt: "GPS: la ruta se grabó sin GPS" };
+    regEvent("", "RUTA_TERMINADA", gc.txt);
+    log("🏁 ruta terminada · " + gc.txt);
+    endReplay("Ruta terminada ✓ · " + gc.txt); toast("Ruta terminada ✓ · " + gc.txt, gc.ok === false ? "warn" : undefined); return;
+  }
+  const s0 = steps[i];
+  const s = { ...s0 };
+  if (replay.resumeFrom > 0 && !s.t && (s.d === "F" || s.d === "B")) {   // sigue un paso cortado: solo lo que faltaba
+    s.l = s.r = Math.max(MIN_COUNTS, avg(s0) - replay.resumeFrom);
+  }
+  replay.resumeFrom = 0; replay.prog = 0;
+  log(`▶ paso ${i + 1}/${steps.length}: ${NAMES[s.d]} ${stepShort(s)}`);
+  renderAutoSteps();
+  autoStatus(`Paso ${i + 1} de ${steps.length}: ${NAMES[s.d]} ${stepShort(s)}`);
+  $("liveWhat").textContent = `Repitiendo ${i + 1}/${steps.length}`;
+  if (s.d === "W") {                                       // v9: llego al waypoint: parado WP_MS y sigue
+    const n = wpNum(steps, i), dur = s.ms || WP_MS, idx = i;
+    replay.ownStop = true; send("<S>", true);
+    clearTimeout(replay.timer); clearInterval(replay.tick);
+    const t0 = Date.now();
+    replay.wpLeft = Math.ceil(dur / 1000);
+    const gc = gpsCheck(s.g);
+    log(`📍 llegó al waypoint ${n}: parado ${dur / 1000} s · ${gc.txt}`);
+    regEvent("", "WAYPOINT_LLEGO", "waypoint " + n + ", paso " + (i + 1) + ", espera " + dur / 1000 + " s · " + gc.txt);
+    toast(`📍 Waypoint ${n}: parado ${dur / 1000} s · ${gc.txt}`, gc.ok === false ? "warn" : undefined);
+    const show = () => {
+      if (!replay || replay.paused || replay.i !== idx) { if (replay) clearInterval(replay.tick); return; }
+      replay.wpLeft = Math.max(0, Math.ceil((dur - (Date.now() - t0)) / 1000));
+      autoStatus(`📍 Waypoint ${n} (paso ${idx + 1} de ${steps.length}): esperando ${replay.wpLeft} s…`);
+      $("liveWhat").textContent = `📍 Waypoint ${n}: ${replay.wpLeft} s`;
+      renderAutoSteps();
+    };
+    show();
+    replay.tick = setInterval(show, 250);
+    replay.timer = setTimeout(() => {
+      if (!replay) return;
+      clearInterval(replay.tick); replay.wpLeft = null;
+      regEvent("", "WAYPOINT_SALIO", "waypoint " + n + ", espero " + ((Date.now() - t0) / 1000).toFixed(1) + " s");
+      log(`📍 waypoint ${n}: listo, sigo`);
+      replayStepDone(0, 0);
+    }, dur);
+    return;
+  }
+  if (s.t) {                                               // paso por tiempo: misma direccion el mismo tiempo
+    if (s.d === "L" || s.d === "R") send(angFrame(stepAng(s)), true);   // v15: los grados de ese giro
+    if (!send(`<${s.d}${s.v}>`)) { endReplay("Sin conexión"); return; }
+    clearTimeout(replay.timer);
+    const tms = (s.d === "L" || s.d === "R") ? Math.max(s.ms, 3000 + 40 * stepAng(s)) : s.ms;   // un giro de 90 lo termina el carro solo: no se corta antes
+    replay.timer = setTimeout(() => {
+      if (!replay) return;
+      replay.ownStop = true; send("<S>");
+      replay.timer = setTimeout(() => replayStepDone(0, 0), 1200);  // espera a que se asiente y se enderece
+    }, tms);
+    return;
+  }
+  const pv = (s.d === "L" || s.d === "R") ? Math.round(stepAng(s) * 10) : avg(s);   // v15: en giros va grados x10
+  if (!send(`<P,${s.d},${s.v},${pv}>`)) { endReplay("Sin conexión"); return; }
+  clearTimeout(replay.timer);
+  replay.toFn = () => {                                   // v7: no llegó la D del carro: no se abandona la ruta
+    if (!replay) return;
+    log(`⚠ paso ${i + 1}: el carro no confirmó a tiempo, sigo con el siguiente`);
+    replay.ownStop = true; send("<S>");
+    replay.timer = setTimeout(() => replayStepDone(0, 0), 1200);
+  };
+  replay.timer = setTimeout(replay.toFn, Math.max(8000, s.ms * 3 + 5000));
+}
+
+/* v7: el carro rechazó o canceló el paso */
+function replayX(why) {
+  if (!replay || replay.paused) return;
+  if (replay.ownStop) { replay.ownStop = false; return; }           // fue nuestro <S> (paso por tiempo o sin confirmar)
+  if (why === "bloqueado") { endReplay(`🚧 Obstáculo en el paso ${replay.i + 1}: no se pudo rodear, carro detenido`); toast("🚧 No pudo rodear el obstáculo", "warn"); return; }
+  replay.retry = (replay.retry || 0) + 1;
+  if (replay.retry > 3) { endReplay(`El carro canceló el paso ${replay.i + 1} varias veces (${why})`); return; }
+  const done = replay.prog || 0;
+  log(`⚠ paso ${replay.i + 1} cancelado por el carro (${why}): lo repito (${replay.retry}/3)`);
+  clearTimeout(replay.timer);
+  replay.resumeFrom = (why === "ocupado") ? 0 : done;
+  replay.timer = setTimeout(sendStep, 1000);
+}
+
+function resumeReplay() {
+  if (!replay || !connected) return;
+  replay.paused = false;
+  const s = replay.steps[replay.i], done = replay.prog || 0;
+  if (s && !s.t && (s.d === "L" || s.d === "R") && done > 0.3 * avg(s)) {   // el giro ya iba avanzado: no se repite
+    log(`↷ paso ${replay.i + 1} (giro) ya iba avanzado al cortarse: sigo con el siguiente`);
+    replayStepDone(0, 0);
+  } else {
+    replay.resumeFrom = (s && !s.t && s.d !== "W") ? done : 0;
+    log(`↻ sigo la ruta en el paso ${replay.i + 1}` + (replay.resumeFrom ? ` (faltaba ${Math.max(0, avg(s) - done)} cuentas)` : ""));
+    sendStep();
+  }
+  toast(`Ruta reanudada en el paso ${replay.i + 1}`);
+}
+
+function replayStepDone(l, r) {
+  if (!replay) return;
+  clearTimeout(replay.timer);
+  replay.res[replay.i] = { l, r };
+  replay.i++; replay.retry = 0; replay.ownStop = false; replay.prog = 0;
+  renderAutoSteps();
+  const pause = Math.max(0, +$("pause").value || 0);
+  replay.timer = setTimeout(sendStep, pause);
+}
+
+function endReplay(msg) {
+  if (replay) { clearTimeout(replay.timer); clearInterval(replay.tick); replay.wpLeft = null; }
+  const r = replay;
+  replay = null;
+  if (r) { r.bad = r.i < r.steps.length && msg !== "Detenido"; lastRun = r; }   // deja visible lo que alcanzo a hacer
+  $("btnPlay").disabled = false;
+  autoStatus(msg || "");
+  renderAutoSteps();
+  setMoving(null);
+}
+
+function stopReplay(sendStop) {
+  if (sendStop !== false) send("<S>");
+  endReplay("Detenido");
+}
+
+$("btnPlay").onclick = playRoute;
+
+/* ----------------------------- v20: vuelta sin Bluetooth -----------------------------
+   app -> carro: <RT> <RS,F,5,cuentas> <RS,L,5,gradosx10> <RS,W,5,ms> <RS,F,5,ms,T> ... <RE,n>   <LOG>
+   carro -> app: I,RUTA_OK,n,t  I,RUTA_MAL,n,t  I,RUTA_OCUPADO,t  I,LOG_DUMP,bytes,pasos,t  (lineas guardadas)  I,LOG_FIN,bytes  I,LOG_OCUPADO,t */
+let offLoad = null, offDump = null;
+function offInfo(t) { $("offInfo").textContent = t; }
+function routeFrames(steps) {
+  return steps.map((s) => {
+    const v = s.v || 5;
+    if (s.d === "W") return `<RS,W,5,${Math.round(s.ms || WP_MS)}>`;
+    if (s.d === "L" || s.d === "R") return `<RS,${s.d},${v},${Math.round(stepAng(s) * 10)}>`;
+    if (s.t) return `<RS,${s.d},${v},${Math.max(1, Math.round(s.ms || 0))},T>`;
+    return `<RS,${s.d},${v},${Math.max(1, avg(s))}>`;
+  });
+}
+function offLoadSend() {
+  let i = 0;
+  offInfo(`Cargando ruta al carro (${offLoad.n} pasos)… intento ${offLoad.tries}`);
+  const next = () => {
+    if (!offLoad) return;
+    if (!connected) { offLoadFail("se desconectó"); return; }
+    if (i >= offLoad.fr.length) { offLoad.timer = setTimeout(() => offLoadFail("el carro no confirmó"), 8000); return; }
+    send(offLoad.fr[i++], true);
+    offLoad.timer = setTimeout(next, 120);
+  };
+  next();
+}
+function offLoadFail(why) {
+  if (!offLoad) return;
+  clearTimeout(offLoad.timer);
+  if (offLoad.tries < 3 && connected) { offLoad.tries++; offLoadSend(); return; }
+  offLoad = null;
+  offInfo("❌ No se cargó la ruta: " + why);
+  toast("No se cargó la ruta: " + why, "warn");
+}
+$("btnLoadRoute").onclick = () => {
+  if (!connected) { toast("Primero conecta el carro", "warn"); return; }
+  if (replay) { toast("Primero para la ruta que va", "warn"); return; }
+  if (offLoad || offDump) return;
+  const steps = selectedSteps();
+  if (!steps.length) { toast("La ruta no tiene pasos", "warn"); return; }
+  if (steps.length > 64) { toast("El carro guarda máximo 64 pasos", "warn"); return; }
+  offLoad = { tries: 1, n: steps.length, fr: ["<RT>", ...routeFrames(steps), `<RE,${steps.length}>`] };
+  log(`📥 cargando ruta "${$("routeSel").selectedOptions[0] ? $("routeSel").selectedOptions[0].textContent : ""}" al carro: ${steps.length} pasos`);
+  offLoadSend();
+};
+$("btnLogGet").onclick = () => {
+  if (offDump) { send("<LOG>", true); offDumpEnd("Cancelado", true); return; }   // otra vez = cancelar
+  if (!connected) { toast("Primero conecta el carro", "warn"); return; }
+  if (offLoad || replay) return;
+  offDump = { on: false, lines: [], got: 0, total: 0, t0: Date.now() };
+  $("btnLogGet").textContent = "■ Cancelar";
+  offInfo("Pidiendo los datos al carro…");
+  offDump.timer = setTimeout(() => offDumpEnd("El carro no contestó (¿tiene el código nuevo?)", true), 6000);
+  send("<LOG>");
+};
+function offEvent(p) {
+  const t = p[1];
+  if (offLoad && t === "RUTA_OK") {
+    clearTimeout(offLoad.timer); offLoad = null;
+    offInfo(`✅ Ruta cargada en la STM (${p[2]} pasos). Ya puedes desconectar y picar el botón azul.`);
+    toast("Ruta cargada en el carro ✓"); log("✅ ruta cargada en la STM: " + p[2] + " pasos");
+    return true;
+  }
+  if (offLoad && t === "RUTA_MAL") { clearTimeout(offLoad.timer); offLoadFail("llegó incompleta"); return true; }
+  if (offLoad && t === "RUTA_OCUPADO") { clearTimeout(offLoad.timer); offLoad = null; offInfo("❌ El carro está ocupado: toca PARAR y vuelve a intentar"); return true; }
+  if (offDump && t === "LOG_OCUPADO") { offDumpEnd("El carro está haciendo la vuelta: espera a que termine", true); return true; }
+  if (offDump && t === "LOG_DUMP") {
+    clearTimeout(offDump.timer);
+    offDump.on = true; offDump.total = +p[2] || 0; offDump.t0 = Date.now();
+    offInfo(offDump.total ? `Bajando ${(offDump.total / 1024).toFixed(0)} KB… 0%` : "El carro no tiene datos guardados");
+    offDump.timer = setTimeout(() => offDumpEnd("Se cortó la extracción", false), 12000);
+    return true;
+  }
+  return false;
+}
+function offDumpLine(line) {
+  clearTimeout(offDump.timer);
+  if (/^I,LOG_FIN,/.test(line)) { offDumpEnd("", false); return; }
+  if (/^I,LOG_CANCELADO/.test(line)) { offDumpEnd("Cancelado", true); return; }
+  offDump.got += line.length + 1;
+  if (line) offDump.lines.push(line);
+  const now = Date.now();
+  if (!offDump.drawT || now - offDump.drawT > 400) {
+    offDump.drawT = now;
+    const pct = offDump.total ? Math.min(100, Math.round(100 * offDump.got / offDump.total)) : 0;
+    const rate = offDump.got / Math.max(1, (now - offDump.t0) / 1000);
+    const left = rate > 0 ? Math.round((offDump.total - offDump.got) / rate) : 0;
+    offInfo(`Bajando datos… ${pct}% (${(offDump.got / 1024).toFixed(0)} de ${(offDump.total / 1024).toFixed(0)} KB, faltan ~${left} s). No muevas el celular lejos.`);
+  }
+  offDump.timer = setTimeout(() => offDumpEnd("Se cortó la extracción", false), 12000);
+}
+function offRows(lines) {                                  // mismas columnas que el Registro (REG_COLS)
+  const rows = [];
+  let g = null;
+  lines.forEach((line) => {
+    const p = line.trim().split(",");
+    if (!p[0]) return;
+    if (p[0] === "Q" && p.length >= 14) {
+      const n = (i) => (p[i] === undefined || p[i] === "" ? "" : +p[i]);
+      const d = (i, k) => (p[i] === undefined || p[i] === "" ? "" : +p[i] / k);
+      rows.push(["", n(1), "dato", p[2] || "", n(3), d(4, 100), d(5, 100), d(6, 10), n(7), n(8), n(9), n(10), n(11), n(12), n(13),
+        n(14), n(15), n(16), n(17), n(18), n(19), n(20), d(21, 10), "", "", n(22),
+        g ? g.lat : "", g ? g.lon : "", g ? g.fix : "", g ? g.sats : ""]);
+    } else if (p[0] === "G" && p.length >= 5) {
+      g = { lat: (+p[1] / 1e6).toFixed(6), lon: (+p[2] / 1e6).toFixed(6), fix: +p[3], sats: +p[4] };
+    } else {
+      const row = new Array(REG_COLS.length).fill("");
+      row[2] = "evento";
+      if (p[0] === "I") { row[1] = /^\d+$/.test(p[p.length - 1]) ? +p[p.length - 1] : ""; row[23] = p[1] || ""; row[24] = p.slice(2, -1).join(" "); }
+      else { row[23] = "AVISO_" + p[0]; row[24] = p.slice(1).join(" "); }
+      rows.push(row);
+    }
+  });
+  return rows;
+}
+function offStamp() { const d = new Date(), z = (x) => String(x).padStart(2, "0"); return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + "_" + z(d.getHours()) + z(d.getMinutes()); }
+async function offSave(name, text) {
+  try {
+    const file = new File([text], name, { type: "text/csv" });
+    if (MOVIL && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
+    toast("Descargando " + name);
+  } catch (e) { regShowText(text); }
+}
+function offDumpEnd(why, failed) {
+  if (!offDump) return;
+  const d = offDump;
+  clearTimeout(d.timer); offDump = null;
+  $("btnLogGet").textContent = "📤 Extraer datos";
+  if (failed && !d.lines.length) { offInfo("❌ " + why); if (why !== "Cancelado") toast(why, "warn"); return; }
+  if (!d.lines.length) { offInfo("El carro no tiene datos guardados (haz la vuelta con el botón azul)"); return; }
+  const rows = offRows(d.lines);
+  const cell = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const text = "﻿" + [REG_COLS.join(",")].concat(rows.map((r) => r.map(cell).join(","))).join("\r\n");
+  const name = "vuelta_stm_" + offStamp() + ".csv";
+  const nd = rows.filter((r) => r[2] === "dato").length;
+  offInfo((why ? "⚠ " + why + ": guardé lo que llegó. " : "✅ ") + `${nd} datos y ${rows.length - nd} eventos → ${name}`);
+  log(`📤 datos de la STM: ${nd} datos, ${rows.length - nd} eventos (${(d.got / 1024).toFixed(0)} KB en ${Math.round((Date.now() - d.t0) / 1000)} s)`);
+  offSave(name, text);
+}
+
+$("btnAutoStop").addEventListener("pointerdown", (e) => { e.preventDefault(); send("<S>"); stopReplay(false); });
+
+/* ----------------------------- registro de telemetria (v8) -----------------------------
+   carro -> app:  Q,t,cmd,modo,rumbo*100,error*100,giro*10,u,pwmL,pwmR,encL_mm,encR_mm,vL,vR,imu,sin_dato_ms,errores,recuperaciones,picos,fase,toques,lateral*10
+                  I,IMU_ESTADO,0|1|2,t   I,HUECO_IMU,ms,t   I,GIRO,confirmado,grados*10,toques,con_imu,ms   I,REGISTRO,0|1,t
+   app -> carro:  <Q1> empieza   <Q0> termina */
+const REG_COLS = ["hora_celular", "t_carro_ms", "tipo", "cmd", "modo", "rumbo_deg", "error_rumbo_deg", "giro_dps", "u_correccion",
+  "pwm_izq", "pwm_der", "enc_izq_mm", "enc_der_mm", "vel_izq_mms", "vel_der_mms", "imu_estado", "imu_sin_dato_ms",
+  "imu_errores_total", "i2c_recuperaciones", "picos_descartados", "giro_fase", "giro_toques", "lateral_mm", "evento", "detalle", "imu_reinicios",
+  "gps_lat", "gps_lon", "gps_fix", "gps_sats"];
+const IMU_TXT = ["PERDIDO", "calibrando", "OK"];
+let reg = load("carro_registro", []), regOn = load("carro_registro_on", false), regDirty = 0, regDrawT = 0;
+function hora() {
+  const d = new Date();
+  return d.toLocaleTimeString("es-MX", { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0");
+}
+function regSave() { regDirty = 0; try { localStorage.setItem("carro_registro", JSON.stringify(reg.slice(-30000))); } catch (e) {} }
+function regPush(row) {
+  reg.push(row);
+  if (++regDirty >= 25) regSave();
+  const now = performance.now();
+  if (now - regDrawT > 500) { regDrawT = now; renderReg(); }
+}
+function regData(p) {
+  const n = (i) => (p[i] === undefined || p[i] === "" ? "" : +p[i]);
+  const d = (i, k) => (p[i] === undefined || p[i] === "" ? "" : +p[i] / k);
+  regPush([hora(), n(1), "dato", p[2] || "", n(3), d(4, 100), d(5, 100), d(6, 10), n(7), n(8), n(9), n(10), n(11), n(12), n(13),
+    n(14), n(15), n(16), n(17), n(18), n(19), n(20), d(21, 10), "", "", n(22),
+    gps ? gps.lat.toFixed(6) : "", gps ? gps.lon.toFixed(6) : "", gps ? gps.fix : "", gps ? gps.sats : ""]);
+}
+function regEvent(tCar, name, detail) {
+  if (!regOn) return;
+  const row = new Array(REG_COLS.length).fill("");
+  row[0] = hora(); row[1] = tCar; row[2] = "evento"; row[23] = name; row[24] = detail || "";
+  regPush(row);
+  regSave();
+}
+function imuLive(st, stale) {
+  const el = $("regImu");
+  if (!el) return;
+  if (st === 2 && stale > 50) { el.textContent = "SIN DATO " + stale + " ms"; el.style.color = "var(--warn)"; }
+  else { el.textContent = IMU_TXT[st] || "—"; el.style.color = st === 2 ? "#6be3a6" : (st === 1 ? "var(--warn)" : "var(--stop)"); }
+}
+function regCarEvent(p) {
+  const t = p[0] === "I" ? p[1] : "";
+  if (t === "IMU_ESTADO") {
+    imuLive(+p[2], 0);
+    regEvent(+p[3], +p[2] === 0 ? "IMU_PERDIDO" : (+p[2] === 1 ? "IMU_CALIBRANDO" : "IMU_OK"), "estado " + p[2]);
+    if (+p[2] === 0) toast("⚠ Se perdió el IMU", "warn");
+  } else if (t === "IMU_REINICIO") { regEvent(+p[3], "IMU_REINICIO", "reinicio #" + p[2] + " del MPU6050 (caida de voltaje)"); toast("⚠ El IMU se reinició (#" + p[2] + ")", "warn"); }
+  else if (t === "HUECO_IMU") regEvent(+p[3], "HUECO_IMU", p[2] + " ms sin dato");
+  else if (t === "GIRO") regEvent(+p[6], +p[2] ? "GIRO_CONFIRMADO" : "GIRO_NO_CONFIRMADO",
+    (+p[3] / 10).toFixed(1) + " grados, " + p[4] + " toques, " + (+p[5] ? "con IMU" : "SIN IMU") + ", " + p[6] + " ms" + (+p[7] ? ", el IMU se reinicio " + p[7] + " veces durante el giro" : ""));
+  else if (t === "OBSTACULO") {                          // v10: I,OBSTACULO,mm,L|R,faltaba_mm,n,t
+    regEvent(+p[6], "OBSTACULO", `a ${p[2]} mm, lo rodea por la ${p[3] === "L" ? "izquierda" : "derecha"}, faltaban ${p[4]} mm del tramo (desvío #${p[5]})`);
+    log(`🚧 obstáculo a ${p[2]} mm: lo rodea por la ${p[3] === "L" ? "izquierda" : "derecha"}`);
+    toast(`🚧 Obstáculo a ${(+p[2] / 10).toFixed(0)} cm: rodeándolo por la ${p[3] === "L" ? "izquierda" : "derecha"}`, "warn");
+    if (replay) autoStatus(`🚧 Paso ${replay.i + 1}: rodeando un obstáculo…`);
+  } else if (t === "DESVIO_FIN") {                       // I,DESVIO_FIN,faltan_mm,n,t
+    regEvent(+p[4], "RETOMA_RUTA", `regresó a la línea, faltan ${p[2]} mm del tramo (desvío #${p[3]})`);
+    log(`↩ regresó a la línea: faltan ${p[2]} mm`);
+    toast("↩ Obstáculo rodeado: sigue la ruta");
+    if (replay) autoStatus(`Paso ${replay.i + 1}: retomando la ruta (faltan ${(+p[2] / 10).toFixed(0)} cm)`);
+  } else if (t === "ATORADO") {                          // v12: I,ATORADO,paso,mm,t
+    regEvent(+p[4], "ATORADO", "paso " + p[2] + ": las llantas dejaron de avanzar 3 s (iba en " + p[3] + " mm)");
+    log("⚠ paso " + p[2] + ": las llantas no avanzan (atorado), sigue con el siguiente");
+    toast("⚠ El carro se atoró: las llantas no avanzan", "warn");
+  } else if (t === "DESVIO_FALLO") {
+    regEvent(+p[3], "DESVIO_FALLO", "no pudo rodear el obstáculo (desvío #" + p[2] + ")");
+  }
+  else if (t === "REGISTRO") regEvent(+p[3], +p[2] ? "REGISTRO_ACTIVO_EN_CARRO" : "REGISTRO_APAGADO_EN_CARRO", "");
+  else regEvent("", "AVISO", p.slice(1).join(" "));
+}
+function regSummary() {
+  const datos = reg.filter((r) => r[2] === "dato"), ev = reg.filter((r) => r[2] === "evento");
+  const cnt = (n) => ev.filter((r) => r[23] === n).length;
+  const huecos = ev.filter((r) => r[23] === "HUECO_IMU").map((r) => parseInt(r[24], 10) || 0);
+  const mov = datos.filter((r) => r[3] === "F" || r[3] === "B");
+  const errMax = mov.reduce((m, r) => Math.max(m, Math.abs(+r[6] || 0)), 0);
+  const giros = cnt("GIRO_CONFIRMADO") + cnt("GIRO_NO_CONFIRMADO");
+  return [
+    "Muestras de datos: " + datos.length + "   eventos: " + ev.length,
+    "IMU reiniciado (caidas de voltaje): " + cnt("IMU_REINICIO") + " veces",
+    "IMU perdido: " + cnt("IMU_PERDIDO") + " veces   huecos sin dato: " + huecos.length + (huecos.length ? " (el más largo " + Math.max(...huecos) + " ms)" : ""),
+    "Bluetooth cortado: " + cnt("BLE_DESCONECTADO") + " veces",
+    "Giros: " + giros + "   confirmados por el IMU: " + cnt("GIRO_CONFIRMADO"),
+    "Error de rumbo máximo en avance (F/B): " + errMax.toFixed(2) + " grados",
+    "Grabando: " + (regOn ? "SÍ" : "no"),
+  ].join("\n");
+}
+function renderReg() {
+  if (!$("regN")) return;
+  $("regN").textContent = reg.filter((r) => r[2] === "dato").length;
+  $("regEv").textContent = reg.filter((r) => r[2] === "evento").length;
+  $("regSum").textContent = regSummary();
+  $("btnRegStart").disabled = regOn;
+  $("btnRegStop").disabled = !regOn;
+}
+function regFile(kind) {
+  const d = new Date(), z = (x) => String(x).padStart(2, "0");
+  const stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + "_" + z(d.getHours()) + z(d.getMinutes());
+  const cell = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  if (kind === "csv") {
+    const text = "\uFEFF" + [REG_COLS.join(",")].concat(reg.map((r) => r.map(cell).join(","))).join("\r\n");
+    return { name: "registro_carro_" + stamp + ".csv", text, type: "text/csv" };
+  }
+  const head = "# Registro del carro " + d.toLocaleString("es-MX") + "\n# " + regSummary().replace(/\n/g, "\n# ") + "\n";
+  const text = head + [REG_COLS.join("\t")].concat(reg.map((r) => r.join("\t"))).join("\n");
+  return { name: "registro_carro_" + stamp + ".txt", text, type: "text/plain" };
+}
+async function regExport(kind) {
+  if (!reg.length) { toast("El registro está vacío", "warn"); return; }
+  regSave();
+  const f = regFile(kind);
+  try {                                                  // en iPhone la hoja de compartir permite guardarlo en Archivos o mandarlo
+    const file = new File([f.text], f.name, { type: f.type });
+    if (MOVIL && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: f.name }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try {
+    const url = URL.createObjectURL(new Blob([f.text], { type: f.type }));
+    const a = document.createElement("a");
+    a.href = url; a.download = f.name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
+    toast("Descargando " + f.name);
+  } catch (e) { regShowText(f.text); }
+}
+function regShowText(text) {
+  const ta = $("regText");
+  ta.hidden = false; ta.value = text; ta.focus(); ta.select();
+  toast("Selecciona todo y cópialo (no se pudo descargar aquí)", "warn");
+}
+$("btnRegStart").onclick = () => {
+  regOn = true; store("carro_registro_on", true);
+  const row = new Array(REG_COLS.length).fill(""); row[0] = hora(); row[2] = "evento"; row[23] = "INICIO_REGISTRO"; reg.push(row); regSave();
+  if (connected) send("<Q1>"); else toast("Grabando: se activa en el carro en cuanto conectes", "warn");
+  renderReg();
+};
+$("btnRegStop").onclick = () => {
+  if (connected) send("<Q0>");
+  regEvent("", "FIN_REGISTRO", "");
+  regOn = false; store("carro_registro_on", false); regSave(); renderReg();
+};
+$("btnRegCsv").onclick = () => regExport("csv");
+$("btnRegTxt").onclick = () => regExport("txt");
+$("btnRegCopy").onclick = async () => {
+  if (!reg.length) { toast("El registro está vacío", "warn"); return; }
+  const t = regFile("csv").text.replace(/^\uFEFF/, "");
+  try { await navigator.clipboard.writeText(t); toast("Copiado: pégalo en Excel o en Notas"); } catch (e) { regShowText(t); }
+};
+$("btnRegClear").onclick = (e) => twoTap(e.currentTarget, () => { reg = []; regSave(); $("regText").hidden = true; renderReg(); toast("Registro borrado"); });
+renderReg();
+
+/* ----------------------------- pestañas ----------------------------- */
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("nav.tabs button").forEach((x) => x.classList.toggle("active", x === b));
+  ["manual", "auto", "bt", "reg"].forEach((t) => ($("tab-" + t).hidden = b.dataset.tab !== t));
+  if (b.dataset.tab === "reg") renderReg();
+  if (b.dataset.tab === "auto") renderRouteSel();
+  if (b.dataset.tab === "bt") { renderBt(); renderKnown(); }
+}));
+
+/* ----------------------------- botones de conexion ----------------------------- */
+$("btnConnect").onclick = () => {
+  if (connected) {
+    userClose = true;
+    send("<S>", true);
+    setTimeout(() => { if (link) link.close(); if (demo) { demo.close(); } }, 150);
+    return;
+  }
+  if (reconnecting) { userClose = true; return; }    // cancela la reconexion automatica
+  connectBle();
+};
+
+/* Si la app se va a segundo plano (bloqueo, cambiar de app), se para el carro */
+document.addEventListener("visibilitychange", () => { if (document.hidden && connected) { send("<S>", true); if (replay) endReplay("Se pausó la app: carro detenido"); setMoving(null); } });
+
+/* ====================================================================
+   MODO PRUEBA: un carro simulado que habla el mismo protocolo (sin Bluetooth)
+   ==================================================================== */
+let demo = null;
+function makeDemo() {
+  let st = null, lead = 120, timer = null, pend = null, open = true;
+  const out = (s) => setTimeout(() => onLine(s), 30);
+  const base = (d, v) => (d === "F" || d === "B") ? 350 + 50 * v : Math.max(650, Math.min(900, 350 + 50 * v + 150));
+  function start(d, v, target) {
+    st = { d, v, target, l: 0, r: 0, t0: Date.now(), phase: "run", lastT: 0 };
+  }
+  function stop(kind) {
+    if (!st || st.phase !== "run") return;
+    st.phase = "brake"; st.kind = kind; st.tb = Date.now(); st.ms = st.tb - st.t0;
+  }
+  let gtick = 0;
+  timer = setInterval(() => {
+    if (++gtick % 20 === 0) out(`G,${25651000 + Math.round(Math.random() * 8)},${-100289000 + Math.round(Math.random() * 8)},1,8,12,150`);
+    if (!st) return;
+    const now = Date.now();
+    if (st.phase === "run") {
+      const rate = Math.max(0, base(st.d, st.v) - 360) * 8 * 0.05;       // cuentas en 50 ms
+      st.l += rate * (1 + (Math.random() - 0.5) * 0.04);
+      st.r += rate * (1 + (Math.random() - 0.5) * 0.04);
+      const m = (st.l + st.r) / 2;
+      if (Math.abs(st.l - st.r) > 3) { const c = (st.l + st.r) / 2; st.l = c + (st.l - c) * 0.5; st.r = c + (st.r - c) * 0.5; }
+      if (st.target && m >= st.target - lead) stop("meta");
+      if (now - st.lastT >= 300) { st.lastT = now; out(`T,${Math.round(st.l)},${Math.round(st.r)}`); }
+    } else if (now - st.tb < 150) {
+      st.l += 4; st.r += 4;                                               // sigue un poco al frenar
+    } else if (now - st.tb >= 400) {
+      const l = Math.round(st.l), r = Math.round(st.r);
+      if (st.target) out(st.kind === "meta" ? `D,${st.d},${l},${r},${st.ms}` : `X,${st.kind},${l},${r}`);
+      else out(`E,${st.d},${st.v},${l},${r},${st.ms}`);
+      st = null;
+      if (pend) { const p = pend; pend = null; start(p.d, p.v, p.target); }
+    }
+  }, 50);
+  function frame(f) {
+    if (f === "K") return;
+    if (f === "?") return out("H,CARRO,5");
+    if (/^ANG,\d+$/.test(f)) return;                                    // v15: grados del giro
+    if (f === "RT" || /^RS,/.test(f)) return;                            // v20: ruta para la STM
+    if (/^RE,\d+$/.test(f)) { setTimeout(() => out("I,RUTA_OK," + f.slice(3) + "," + Date.now() % 100000), 800); return; }
+    if (f === "LOG") {
+      out("I,LOG_DUMP,400,3,1234");
+      const L = ["I,LOG_INICIO,3,55,120,2,1000", "Q,1200,F,1,12,5,30,4,600,590,10,11,300,298,2,3,0,0,0,0,0,1,0", "G,25651234,-100291234,1,7,12,40",
+        "Q,1400,F,1,-8,-3,-12,-2,598,603,70,71,301,300,2,4,0,0,0,0,0,-1,0", "I,WAYPOINT_LLEGO,2,10000,5000", "I,WAYPOINT_SALIO,2,10000,15000", "I,LOG_FIN_RUTA,0,16000"];
+      L.forEach((s, i) => setTimeout(() => onLine(s), 200 + 150 * i));
+      setTimeout(() => onLine("I,LOG_FIN,400"), 200 + 150 * L.length);
+      return;
+    }
+    if (/^DUMP/.test(f)) { out("Z,INICIO,3,55,120,4,20"); for (let i = 0; i < 3; i++) out(`Z,${1000 + 10 * i},${i * 5},${i * 5},${i},${i * 10},60,700,640,300,290,F`); out("Z,FIN,3"); return; }
+    if (/^IDT/.test(f)) { out("I,ID_INICIO,8,60," + Date.now() % 100000); setTimeout(() => out("I,ID_FIN,8000," + Date.now() % 100000), 3000); return; }
+    if (f === "S") { pend = null; return stop("S"); }
+    let m = /^([FBLR])([1-9])?$/.exec(f);
+    if (m) {
+      const v = +(m[2] || 5);
+      if (st && st.phase === "run" && !st.target && st.d === m[1]) { st.v = v; return; }
+      if (!st) return start(m[1], v, 0);
+      pend = { d: m[1], v, target: 0 }; return stop("cambio");
+    }
+    m = /^P,([FBLR]),([1-9]),(\d+)$/.exec(f);
+    if (m) { const p = { d: m[1], v: +m[2], target: +m[3] }; if (!st) start(p.d, p.v, p.target); else { pend = p; stop("cambio"); } return; }
+    out("X,comando mal,0,0");
+  }
+  return {
+    send(text) { (text.match(/<([^<>]*)>/g) || []).forEach((t) => frame(t.slice(1, -1))); return Promise.resolve(); },
+    close() { if (!open) return; open = false; clearInterval(timer); demo = null; document.body.classList.remove("demo"); onDisconnected(); },
+  };
+}
+
+$("btnDemo").onclick = () => {
+  if (connected) return;
+  demo = makeDemo();
+  link = demo;
+  document.body.classList.add("demo");
+  btInfo = { name: "carro simulado", id: "demo", props: { write: true, notify: true }, ping: null };
+  onConnected("carro simulado");
+};
+
+/* ----------------------------- pestaña Bluetooth ----------------------------- */
+let btInfo = { name: "", id: "", props: null, ping: null };
+let known = load("carro_bt_conocidos", []);
+let pingT0 = 0, scanning = null, btLastErr = "";
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const looksHm = (n) => /HM|BT0?5|MLT|DSD|JDY|CC41/i.test(n || "");
+
+function remember(d) {
+  known = [{ name: devName(d.name), id: d.id, t: Date.now() }, ...known.filter((k) => k.id !== d.id)].slice(0, 8);
+  store("carro_bt_conocidos", known);
+}
+
+function renderBt() {
+  const p = btInfo.props || {};
+  const rows = [
+    ["Estado", connected ? (demo ? "Conectado (simulado)" : "Conectado") : "Desconectado"],
+    ["Módulo", connected ? btInfo.name : "—"],
+    ["Puerto serie (SPP)", connected ? (demo ? "simulado" : "abierto") : "—"],
+    ["El carro contesta", connected ? (carOk ? "sí ✓" : "todavía no") : "—"],
+    ["Tiempo de respuesta", connected && btInfo.ping != null ? btInfo.ping + " ms" : "—"],
+    ["Último error", btLastErr || "—"],
+  ];
+  $("btInfo").innerHTML = rows.map(([k, v]) => `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+  $("btnPing").disabled = !connected;
+  $("btnDisc").disabled = !connected;
+  if (!$("tab-bt").hidden) renderKnown();
+}
+
+async function renderKnown() {
+  const ul = $("knownList");
+  let allowed = [];
+  if (navigator.bluetooth && navigator.bluetooth.getDevices) { try { allowed = await navigator.bluetooth.getDevices(); } catch (e) {} }
+  ul.innerHTML = known.length ? "" : `<li class="empty">Aquí aparecen los módulos a los que ya te conectaste.</li>`;
+  known.forEach((k) => {
+    const dev = allowed.find((d) => d.id === k.id) || (device && device.id === k.id ? device : null);
+    const now = connected && !demo && device && device.id === k.id;
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="txt">${esc(k.name)}${now ? '<span class="tag">conectado</span>' : ""}
+      <small>última vez ${new Date(k.t).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}</small></span>`;
+    const go = document.createElement("button"); go.textContent = "Conectar"; go.disabled = now;
+    go.onclick = () => (dev ? connectTo(dev) : connectBle("all"));
+    const del = document.createElement("button"); del.textContent = "Olvidar";
+    del.onclick = () => { known = known.filter((x) => x.id !== k.id); store("carro_bt_conocidos", known); renderKnown(); };
+    li.append(go, del);
+    ul.appendChild(li);
+  });
+}
+
+async function liveScan() {                          // solo si el navegador deja escanear (requestLEScan)
+  const ul = $("liveList"), btn = $("btnLive");
+  if (scanning) { scanning.stop(); return; }
+  const seen = new Map();
+  const draw = () => {
+    const list = [...seen.values()].sort((a, b) => (b.hm - a.hm) || ((b.rssi ?? -999) - (a.rssi ?? -999)));
+    ul.innerHTML = list.length ? "" : `<li class="empty">Buscando…</li>`;
+    list.forEach((x) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="txt">${esc(x.name)}${x.hm ? '<span class="tag">HM-10</span>' : ""}<small>señal ${x.rssi ?? "?"} dBm</small></span>`;
+      const b = document.createElement("button"); b.textContent = "Conectar";
+      b.onclick = () => { if (scanning) scanning.stop(); connectTo(x.dev); };
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+  };
+  try {
+    const scan = await navigator.bluetooth.requestLEScan({ acceptAllAdvertisements: true });
+    const onAdv = (e) => {
+      const name = devName(e.name || e.device.name);
+      seen.set(e.device.id, { dev: e.device, name, rssi: e.rssi, hm: looksHm(name) || (e.uuids || []).some((u) => /ffe0/i.test(String(u))) });
+      draw();
+    };
+    navigator.bluetooth.addEventListener("advertisementreceived", onAdv);
+    const timer = setTimeout(() => scanning && scanning.stop(), 15000);
+    scanning = { stop() { try { scan.stop(); } catch (e) {} navigator.bluetooth.removeEventListener("advertisementreceived", onAdv); clearTimeout(timer); scanning = null; btn.textContent = "Escanear"; } };
+    btn.textContent = "Detener";
+    draw();
+  } catch (e) { toast("No se pudo escanear: " + errText(e), "warn"); }
+}
+
+$("btnScanAll").onclick = () => connectBle("all");
+$("btnScanHm").onclick = () => connectBle("hm10");
+$("btnPing").onclick = () => { pingT0 = performance.now(); btInfo.ping = null; send("<?>"); renderBt(); };
+$("btnDisc").onclick = () => $("btnConnect").onclick();
+$("btnLive").onclick = liveScan;
+$("scanCard").hidden = !(navigator.bluetooth && navigator.bluetooth.requestLEScan);
+
+/* ----------------------------- inicio ----------------------------- */
+renderSteps();
+renderSaved();
+setStatus();
+$("scanCard").hidden = true;
+if (!("serial" in navigator)) log("Este navegador no tiene Web Serial: abre esta página en Google Chrome (computadora o Android). En iPhone no se puede usar el HC-05.");
+
+/* ===================== HC-05: Bluetooth clasico (SPP) por Web Serial =====================
+   Reemplaza la conexion BLE del HM-10. El resto de la app (manual, rutas, registro, extraer datos) no cambia:
+   el carro recibe y manda exactamente las mismas tramas. Chrome 117+ en computadora, Chrome 137+ en Android. */
+const SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb";
+let serReader = null, serWriter = null, serOpen = false;
+const serialLink = {
+  send(text) {
+    if (!serWriter) return Promise.resolve();
+    const data = enc.encode(text);
+    pendingWrites++;
+    writeChain = writeChain.then(() => serWriter && serWriter.write(data))
+      .catch((e) => log("✖ no se pudo escribir: " + errText(e)))
+      .finally(() => pendingWrites--);
+    return writeChain;
+  },
+  close() { serClose(true); },
+};
+function portName(p) {
+  const i = (p && p.getInfo) ? p.getInfo() : {};
+  if (i.bluetoothServiceClassId) return "HC-05 (Bluetooth serie)";
+  if (i.usbVendorId) return "Puerto USB " + i.usbVendorId.toString(16) + ":" + (i.usbProductId || 0).toString(16);
+  return "Puerto serie (COM)";
+}
+function rxText(s) {
+  rxBuf += s;
+  let k;
+  while ((k = rxBuf.indexOf("\n")) >= 0) {
+    const line = rxBuf.slice(0, k).replace(/\r/g, "").trim();
+    rxBuf = rxBuf.slice(k + 1);
+    if (line) onLine(line);
+  }
+  if (rxBuf.length > 300) rxBuf = "";
+}
+async function readLoop(p) {
+  const td = new TextDecoder();
+  while (serOpen && p.readable) {
+    serReader = p.readable.getReader();
+    let fatal = false;
+    try {
+      for (;;) {
+        const { value, done } = await serReader.read();
+        if (done) break;
+        if (value) rxText(td.decode(value, { stream: true }));
+      }
+    } catch (e) {
+      if (serOpen) log("✖ lectura: " + errText(e));
+      fatal = !(e && /BreakError|FramingError|ParityError|BufferOverrunError/.test(e.name || ""));
+    } finally { try { serReader.releaseLock(); } catch (x) {} serReader = null; }
+    if (fatal) break;
+  }
+  if (serOpen) { await serClose(false); onDisconnected({ target: device }); }   // se cayo solo
+}
+async function serClose(byUser) {
+  const was = serOpen || serWriter;
+  serOpen = false;
+  try { if (serReader) await serReader.cancel(); } catch (e) {}
+  try { if (serWriter) serWriter.releaseLock(); } catch (e) {}
+  serWriter = null;
+  try { if (device && device.close) await device.close(); } catch (e) {}
+  if (byUser && was) onDisconnected({ target: device });
+}
+async function connectBle(mode) {                          // mode "hm10" = solo Bluetooth serie, "all" = todos, sin mode = el ultimo
+  if (!("serial" in navigator)) { toast("Este navegador no puede usar el HC-05. Abre la app en Google Chrome en la computadora o en Android.", "warn"); return; }
+  try {
+    let p = (!mode && device && device.getInfo) ? device : null;
+    if (!p && !mode) { const ps = await navigator.serial.getPorts(); p = ps.length === 1 ? ps[0] : null; }
+    if (!p) p = await navigator.serial.requestPort(mode === "all"
+      ? { allowedBluetoothServiceClassIds: [SPP_UUID] }
+      : { filters: [{ bluetoothServiceClassId: SPP_UUID }], allowedBluetoothServiceClassIds: [SPP_UUID] });
+    await openDevice(p);
+  } catch (e) { connectError(e); }
+}
+function connectTo(p) { openDevice(p).catch(connectError); }
+function remember() {}
+function connectError(e) {
+  const t = errText(e);
+  log("✖ " + t);
+  if (e && (e.name === "NotFoundError" || e.name === "AbortError") && !/abrir/.test(t)) { setStatus(); toast("No elegiste ningún puerto. Si no salía el HC-05, emparéjalo primero en la configuración de Bluetooth (PIN 1234 o 0000).", "warn"); return; }
+  btLastErr = t;
+  if (/abrir|open/i.test(t)) toast("No se pudo abrir el HC-05 (" + t + "). Revisa que tenga corriente, que esté cerca y emparejado, y que ningún otro programa (Tera Term, Arduino) lo esté usando.", "warn");
+  else toast("No se pudo conectar (" + t + ").", "warn");
+  setStatus();
+  if (!$("tab-bt").hidden) renderBt();
+}
+async function openDevice(p) {
+  if (connected && device === p && !demo) return;
+  if (connected) {
+    send("<S>", true);
+    await Promise.race([writeChain, wait(300)]);
+    if (demo) demo.close(); else await serClose(false);
+    dropLink();
+  }
+  device = p;
+  setStatus("Conectando…", "mid");
+  try { await p.open({ baudRate: 9600 }); }
+  catch (e) {
+    if (!(e && e.name === "InvalidStateError")) {          // InvalidStateError = ya estaba abierto
+      log("✖ abrir (1er intento): " + errRaw(e)); await wait(800);
+      await step("al abrir el puerto", () => p.open({ baudRate: 9600 }));
+    }
+  }
+  serWriter = p.writable.getWriter(); serOpen = true; writeChain = Promise.resolve(); pendingWrites = 0;
+  readLoop(p);
+  link = serialLink;
+  btInfo = { name: portName(p), id: "serial", props: { write: true, notify: true }, ping: null };
+  btLastErr = "";
+  onConnected(btInfo.name);
+  renderKnown();
+}
+async function renderKnown() {
+  const ul = $("knownList");
+  let ports = [];
+  if (navigator.serial) { try { ports = await navigator.serial.getPorts(); } catch (e) {} }
+  ul.innerHTML = ports.length ? "" : `<li class="empty">Aquí aparecen los HC-05 que ya autorizaste en Chrome.</li>`;
+  ports.forEach((p, i) => {
+    const now = connected && !demo && device === p;
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="txt">${esc(portName(p))} #${i + 1}${now ? '<span class="tag">conectado</span>' : ""}</span>`;
+    const go = document.createElement("button"); go.textContent = "Conectar"; go.disabled = now;
+    go.onclick = () => connectTo(p);
+    const del = document.createElement("button"); del.textContent = "Olvidar";
+    del.onclick = async () => { try { if (p.forget) await p.forget(); } catch (e) {} renderKnown(); };
+    li.append(go, del);
+    ul.appendChild(li);
+  });
+}
+if (navigator.serial) navigator.serial.addEventListener("disconnect", (ev) => { if (ev.target === device && serOpen) { serClose(false).then(() => onDisconnected({ target: device })); } });
+</script>
+</body>
+</html>
